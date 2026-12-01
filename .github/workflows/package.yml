@@ -166,7 +166,7 @@ jobs:
           bundle=build/macos/Build/Products/Release/OpenRemote.app
           test -x "$bundle/Contents/MacOS/OpenRemote"
           test -x "$bundle/Contents/MacOS/open-remote"
-          lipo -verify_arch arm64 "$bundle/Contents/MacOS/open-remote"
+          lipo "$bundle/Contents/MacOS/open-remote" -verify_arch arm64
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$bundle" ../../../dist/open-remote-macos-arm64.zip
 
       - name: Build Android preview APK
