@@ -1,0 +1,194 @@
+name: Package OpenRemote
+run-name: Package OpenRemote from ${{ inputs.source_commit || 'master' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Full SHA from the source repository (blank uses master)
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_REPOSITORY: pepedd864/open-remote
+  FLUTTER_VERSION: '3.50.1'
+  GO_VERSION: '1.26.4'
+
+jobs:
+  source:
+    name: Resolve source version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.revision.outputs.commit }}
+      short: ${{ steps.revision.outputs.short }}
+    steps:
+      - name: Validate requested commit
+        env:
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          if [[ -n "$SOURCE_COMMIT" && ! "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Enter the full lowercase commit SHA."
+            exit 1
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ env.SOURCE_REPOSITORY }}
+          ref: ${{ inputs.source_commit || 'refs/heads/master' }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
+      - name: Record source revision
+        id: revision
+        run: |
+          commit=$(git rev-parse HEAD)
+          {
+            printf 'commit=%s\n' "$commit"
+            printf 'short=%s\n' "${commit:0:12}"
+          } >> "$GITHUB_OUTPUT"
+          printf 'Source revision [%s](https://github.com/%s/commit/%s)\n' "$commit" "$SOURCE_REPOSITORY" "$commit" >> "$GITHUB_STEP_SUMMARY"
+
+  package:
+    name: Package ${{ matrix.target }}
+    needs: source
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: web-and-linux-server
+            runner: ubuntu-24.04
+            needs_go: true
+          - target: windows-x64
+            runner: windows-2025
+            needs_go: true
+          - target: macos-arm64
+            runner: macos-15
+            needs_go: true
+          - target: android-preview
+            runner: ubuntu-24.04
+            needs_go: false
+          - target: ios-unsigned-preview
+            runner: macos-15
+            needs_go: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ env.SOURCE_REPOSITORY }}
+          ref: ${{ needs.source.outputs.commit }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
+          path: source
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        if: matrix.needs_go
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: source/go.sum
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: matrix.target == 'android-preview'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Prepare build inputs
+        working-directory: source
+        shell: bash
+        env:
+          SOURCE_COMMIT: ${{ needs.source.outputs.commit }}
+        run: |
+          mkdir -p ../dist
+          printf '%s\n' "$SOURCE_COMMIT" > ../dist/SOURCE_COMMIT.txt
+          if ! command -v shasum >/dev/null; then
+            shasum() { sha256sum "$3"; }
+            export -f shasum
+          fi
+          bash scripts/fetch-fonts.sh
+          cd apps/openremote
+          flutter pub get --enforce-lockfile
+
+      - name: Build Web and Linux server
+        if: matrix.target == 'web-and-linux-server'
+        working-directory: source
+        shell: bash
+        run: |
+          bash scripts/build-web.sh "$PWD/.build/web"
+          test -s .build/web/index.html
+          test -s .build/web/main.dart.js
+          tar -C .build/web -czf ../dist/open-remote-web.tar.gz .
+          for arch in amd64 arm64; do
+            pkg=".build/server-$arch"
+            mkdir -p "$pkg"
+            GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$pkg/open-remote" ./cmd/open-remote
+            cp LICENSE "$pkg/"
+            tar -C "$pkg" -czf "../dist/open-remote-linux-$arch.tar.gz" .
+          done
+
+      - name: Build Windows portable bundle
+        if: matrix.target == 'windows-x64'
+        working-directory: source
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path .build -Force | Out-Null
+          $env:CGO_ENABLED = '0'
+          go build -trimpath -ldflags '-s -w' -o .build/open-remote-windows.exe ./cmd/open-remote
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Push-Location apps/openremote
+          flutter build windows --release --no-pub
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+          $bundle = 'apps/openremote/build/windows/x64/runner/Release'
+          foreach ($file in @('OpenRemote.exe', 'open-remote.exe', 'openremote_desk.exe', 'flutter_windows.dll', 'data/flutter_assets/AssetManifest.bin', 'vdd/MttVDD.dll')) {
+            if (!(Test-Path "$bundle/$file" -PathType Leaf)) { throw "Missing $file from the Windows bundle" }
+          }
+          Copy-Item LICENSE "$bundle/LICENSE.txt"
+          Compress-Archive -Path "$bundle/*" -DestinationPath ../dist/open-remote-windows-x64.zip
+
+      - name: Build macOS app
+        if: matrix.target == 'macos-arm64'
+        working-directory: source/apps/openremote
+        shell: bash
+        run: |
+          flutter build macos --release --no-pub
+          bundle=build/macos/Build/Products/Release/OpenRemote.app
+          test -x "$bundle/Contents/MacOS/OpenRemote"
+          test -x "$bundle/Contents/MacOS/open-remote"
+          lipo -verify_arch arm64 "$bundle/Contents/MacOS/open-remote"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$bundle" ../../../dist/open-remote-macos-arm64.zip
+
+      - name: Build Android preview APK
+        if: matrix.target == 'android-preview'
+        working-directory: source/apps/openremote
+        shell: bash
+        run: |
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          flutter build apk --release --no-pub
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify "$apk"
+          cp "$apk" ../../../dist/open-remote-android-preview.apk
+
+      - name: Build unsigned iOS app
+        if: matrix.target == 'ios-unsigned-preview'
+        working-directory: source/apps/openremote
+        shell: bash
+        run: |
+          flutter build ios --release --no-codesign --no-pub
+          bundle=build/ios/iphoneos/Runner.app
+          test -x "$bundle/Runner"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$bundle" ../../../dist/open-remote-ios-unsigned-preview.zip
+
+      - name: Save build packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: open-remote-${{ matrix.target }}-${{ needs.source.outputs.short }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
