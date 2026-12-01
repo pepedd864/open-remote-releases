@@ -94,6 +94,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        if: matrix.target == 'android-preview'
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;28.2.13676358'
+
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
@@ -169,7 +174,6 @@ jobs:
         working-directory: source/apps/openremote
         shell: bash
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
           flutter build apk --release --no-pub
           apk=build/app/outputs/flutter-apk/app-release.apk
           "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify "$apk"
