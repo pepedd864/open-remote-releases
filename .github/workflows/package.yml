@@ -60,19 +60,14 @@ jobs:
         include:
           - target: web-and-linux-server
             runner: ubuntu-24.04
-            needs_go: true
           - target: windows-x64
             runner: windows-2025
-            needs_go: true
           - target: macos-arm64
             runner: macos-15
-            needs_go: true
           - target: android-preview
             runner: ubuntu-24.04
-            needs_go: false
           - target: ios-unsigned-preview
             runner: macos-15
-            needs_go: false
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -83,7 +78,6 @@ jobs:
           path: source
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        if: matrix.needs_go
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: source/go.sum
@@ -174,12 +168,22 @@ jobs:
         working-directory: source/apps/openremote
         shell: bash
         run: |
-          flutter build apk --release --no-pub
+          abis=()
+          flutter_args=()
+          if [[ -f ../../scripts/build-android-core.sh ]]; then
+            abis=(arm64-v8a x86_64)
+            bash ../../scripts/build-android-core.sh "${abis[@]}"
+            flutter_args+=(--target-platform android-arm64,android-x64)
+          fi
+          flutter build apk --release --no-pub "${flutter_args[@]}"
           apk=build/app/outputs/flutter-apk/app-release.apk
           build_tools="$ANDROID_HOME/build-tools/36.0.0"
           "$build_tools/apksigner" verify "$apk"
           permissions=$("$build_tools/aapt" dump permissions "$apk")
           grep -F 'android.permission.INTERNET' <<< "$permissions"
+          for abi in "${abis[@]}"; do
+            unzip -tq "$apk" "lib/$abi/libopenuu_viewer_core.so"
+          done
           cp "$apk" ../../../dist/open-remote-android-preview.apk
 
       - name: Build unsigned iOS app
@@ -187,6 +191,9 @@ jobs:
         working-directory: source/apps/openremote
         shell: bash
         run: |
+          if [[ -f ../../scripts/build-ios-core.sh ]]; then
+            bash ../../scripts/build-ios-core.sh
+          fi
           flutter build ios --release --no-codesign --no-pub
           bundle=build/ios/iphoneos/Runner.app
           test -x "$bundle/Runner"
