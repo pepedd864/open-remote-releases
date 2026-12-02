@@ -7,6 +7,10 @@ on:
       source_commit:
         description: Full SHA from the source repository (blank uses master)
         type: string
+      preview_updates:
+        description: Allow the packaged app to check for prerelease updates
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -15,6 +19,7 @@ env:
   SOURCE_REPOSITORY: pepedd864/open-remote
   FLUTTER_VERSION: '3.50.1'
   GO_VERSION: '1.26.4'
+  UPDATE_PREVIEWS: ${{ inputs.preview_updates }}
 
 jobs:
   source:
@@ -141,7 +146,7 @@ jobs:
           go build -trimpath -ldflags '-s -w' -o .build/open-remote-windows.exe ./cmd/open-remote
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Push-Location apps/openremote
-          flutter build windows --release --no-pub
+          flutter build windows --release --no-pub "--dart-define=OPENREMOTE_UPDATE_PREVIEWS=$env:UPDATE_PREVIEWS"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
           $bundle = 'apps/openremote/build/windows/x64/runner/Release'
@@ -156,7 +161,7 @@ jobs:
         working-directory: source/apps/openremote
         shell: bash
         run: |
-          flutter build macos --release --no-pub
+          flutter build macos --release --no-pub "--dart-define=OPENREMOTE_UPDATE_PREVIEWS=$UPDATE_PREVIEWS"
           bundle=build/macos/Build/Products/Release/OpenRemote.app
           test -x "$bundle/Contents/MacOS/OpenRemote"
           test -x "$bundle/Contents/MacOS/open-remote"
@@ -175,7 +180,7 @@ jobs:
             bash ../../scripts/build-android-core.sh "${abis[@]}"
             flutter_args+=(--target-platform android-arm64,android-x64)
           fi
-          flutter build apk --release --no-pub "${flutter_args[@]}"
+          flutter build apk --release --no-pub "--dart-define=OPENREMOTE_UPDATE_PREVIEWS=$UPDATE_PREVIEWS" "${flutter_args[@]}"
           apk=build/app/outputs/flutter-apk/app-release.apk
           build_tools="$ANDROID_HOME/build-tools/36.0.0"
           "$build_tools/apksigner" verify "$apk"
