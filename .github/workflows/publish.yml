@@ -54,7 +54,7 @@ jobs:
       - name: Publish release and refresh cask
         run: |
           python3 scripts/publish_release.py
-          git add Casks/open-remote.rb
+          git add Casks/open-remote.rb .github/update-feed.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
               commit -m "Update the OpenRemote cask to $RELEASE_VERSION"

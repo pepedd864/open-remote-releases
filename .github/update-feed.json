@@ -1,0 +1,36 @@
+[
+  {
+    "tag_name": "v0.1.0",
+    "prerelease": true,
+    "body": "OpenRemote 客户端与自建服务端预览版。请在下方下载对应平台的文件，安装和使用方法见仓库首页。",
+    "assets": [
+      {
+        "name": "SHA256SUMS.txt"
+      },
+      {
+        "name": "SOURCE_COMMIT.txt"
+      },
+      {
+        "name": "open-remote-android-preview.apk"
+      },
+      {
+        "name": "open-remote-ios-unsigned-preview.zip"
+      },
+      {
+        "name": "open-remote-linux-amd64.tar.gz"
+      },
+      {
+        "name": "open-remote-linux-arm64.tar.gz"
+      },
+      {
+        "name": "open-remote-macos-arm64.zip"
+      },
+      {
+        "name": "open-remote-web.tar.gz"
+      },
+      {
+        "name": "open-remote-windows-x64.zip"
+      }
+    ]
+  }
+]

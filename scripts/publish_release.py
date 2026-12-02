@@ -26,6 +26,7 @@ PACKAGES = {
 }
 MAC_PACKAGE = PACKAGES["macos-arm64"][0]
 CASK = Path("Casks/open-remote.rb")
+UPDATE_FEED = Path(".github/update-feed.json")
 REPO = "pepedd864/open-remote-releases"
 
 
@@ -116,6 +117,18 @@ end
 ''')
 
 
+def write_update_feed(release, preview, assets):
+    previous = json.loads(UPDATE_FEED.read_text()) if UPDATE_FEED.exists() else []
+    entries = [entry for entry in previous if entry["prerelease"] != preview]
+    entries.append({
+        "tag_name": release["tag_name"],
+        "prerelease": preview,
+        "body": release.get("body") or "",
+        "assets": [{"name": name} for name in sorted(assets)],
+    })
+    UPDATE_FEED.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n")
+
+
 def main():
     version = os.environ["RELEASE_VERSION"]
     preview = os.environ["RELEASE_PREVIEW"] == "true"
@@ -159,6 +172,7 @@ def main():
            "-F", "draft=false", "-F", f"prerelease={str(preview).lower()}",
            "-f", f"make_latest={str(not preview).lower()}", "--silent")
     write_cask(version, assets[MAC_PACKAGE])
+    write_update_feed(status, preview, assets)
 
 
 if __name__ == "__main__":
