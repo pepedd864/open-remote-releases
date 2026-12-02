@@ -11,6 +11,15 @@
         "name": "SOURCE_COMMIT.txt"
       },
       {
+        "name": "build7-staging-SHA256SUMS.txt"
+      },
+      {
+        "name": "build7-staging-SOURCE_COMMIT.txt"
+      },
+      {
+        "name": "build7-staging-open-remote-android-preview.apk"
+      },
+      {
         "name": "build7-staging-open-remote-macos-arm64.zip"
       },
       {
