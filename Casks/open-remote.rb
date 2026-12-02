@@ -7,7 +7,7 @@ cask "open-remote" do
 
   name "OpenRemote"
   desc "Self-hosted remote desktop client"
-  homepage "https://github.com/pepedd864/open-remote"
+  homepage "https://github.com/pepedd864/open-remote-releases"
 
   depends_on arch: :arm64
 

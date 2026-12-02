@@ -107,7 +107,7 @@ cask "open-remote" do
 
   name "OpenRemote"
   desc "Self-hosted remote desktop client"
-  homepage "https://github.com/pepedd864/open-remote"
+  homepage "https://github.com/{REPO}"
 
   depends_on arch: :arm64
 
@@ -133,7 +133,7 @@ def main():
         raise SystemExit("The draft release ID must be numeric")
     status = json.loads(gh("api", f"repos/{REPO}/releases/{draft_id}", capture=True)) if draft_id else find_release(tag)
     if status is None:
-        body = f"Packages from [GitHub Actions run {os.environ['RUN_ID']}](https://github.com/{REPO}/actions/runs/{os.environ['RUN_ID']}). Download SHA256SUMS.txt to verify the files."
+        body = "从下方下载适合你设备的安装包。安装和使用方法见仓库首页。"
         status = json.loads(gh("api", f"repos/{REPO}/releases", "--method", "POST",
                               "-f", f"tag_name={tag}", "-f", f"name=OpenRemote {tag}",
                               "-f", f"body={body}", "-F", "draft=true", capture=True))
