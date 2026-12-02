@@ -1,8 +1,8 @@
 [
   {
-    "tag_name": "v0.1.0",
+    "tag_name": "v0.1.1",
     "prerelease": true,
-    "body": "OpenRemote 客户端与自建服务端预览版。请在下方下载对应平台的文件，安装和使用方法见仓库首页。",
+    "body": "从下方下载适合你设备的安装包。安装和使用方法见仓库首页。",
     "assets": [
       {
         "name": "SHA256SUMS.txt"
