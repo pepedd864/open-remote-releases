@@ -1,0 +1,58 @@
+name: Publish OpenRemote packages
+run-name: Publish OpenRemote v${{ inputs.version }} (build ${{ inputs.run_id }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Application version in the packages, for example 0.1.0
+        required: true
+        type: string
+      run_id:
+        description: Successful Package OpenRemote run ID
+        required: true
+        type: string
+      preview:
+        description: Publish as a prerelease
+        default: true
+        type: boolean
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-open-remote
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_PREVIEW: ${{ inputs.preview }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Verify package run
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
+            jq -e '.conclusion == "success" and .path == ".github/workflows/package.yml"'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          pattern: open-remote-*
+          path: artifacts
+      - name: Publish release and refresh cask
+        run: |
+          python3 scripts/publish_release.py
+          git add Casks/open-remote.rb
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+              commit -m "Update the OpenRemote cask to $RELEASE_VERSION"
+            git push origin HEAD:master
+          fi
