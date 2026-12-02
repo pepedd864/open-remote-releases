@@ -16,6 +16,9 @@ on:
         description: Publish as a prerelease
         default: true
         type: boolean
+      draft_id:
+        description: Release ID when resuming a previously created draft
+        type: string
 
 permissions:
   actions: read
@@ -34,6 +37,7 @@ jobs:
       RUN_ID: ${{ inputs.run_id }}
       RELEASE_VERSION: ${{ inputs.version }}
       RELEASE_PREVIEW: ${{ inputs.preview }}
+      RELEASE_DRAFT_ID: ${{ inputs.draft_id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Verify package run
