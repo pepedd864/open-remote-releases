@@ -9,6 +9,7 @@ import plistlib
 import re
 import shutil
 import subprocess
+import sys
 from urllib.parse import urlencode
 from zipfile import ZipFile
 
@@ -28,6 +29,7 @@ MAC_PACKAGE = PACKAGES["macos-arm64"][0]
 CASK = Path("Casks/open-remote.rb")
 UPDATE_FEED = Path(".github/update-feed.json")
 REPO = "pepedd864/open-remote-releases"
+VERSION = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
 
 
 def gh(*args, capture=False):
@@ -68,9 +70,13 @@ def collect_packages(version):
     return sorted(dist.iterdir())
 
 
-def find_release(tag):
+def list_releases():
     raw = gh("api", f"repos/{REPO}/releases?per_page=100", "--paginate", "--slurp", capture=True)
-    return next((release for page in json.loads(raw) for release in page if release["tag_name"] == tag), None)
+    return [release for page in json.loads(raw) for release in page]
+
+
+def find_release(tag):
+    return next((release for release in list_releases() if release["tag_name"] == tag), None)
 
 
 def upload_asset(release_id, file):
@@ -117,22 +123,47 @@ end
 ''')
 
 
-def write_update_feed(release, preview, assets):
-    previous = json.loads(UPDATE_FEED.read_text()) if UPDATE_FEED.exists() else []
-    entries = [entry for entry in previous if entry["prerelease"] != preview]
-    entries.append({
+def feed_entry(release, assets):
+    return {
         "tag_name": release["tag_name"],
-        "prerelease": preview,
+        "prerelease": release["prerelease"],
         "body": release.get("body") or "",
         "assets": [{"name": name} for name in sorted(assets)],
-    })
+    }
+
+
+def write_update_feed(release, assets):
+    previous = json.loads(UPDATE_FEED.read_text()) if UPDATE_FEED.exists() else []
+    entries = [entry for entry in previous if entry["prerelease"] != release["prerelease"]]
+    entries.append(feed_entry(release, assets))
+    save_update_feed(entries)
+
+
+def save_update_feed(entries):
+    entries.sort(key=lambda entry: entry["prerelease"])
     UPDATE_FEED.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n")
+
+
+def sync_update_feed():
+    current = {}
+    for release in list_releases():
+        version = re.fullmatch("v" + VERSION, release["tag_name"])
+        if release["draft"] or version is None:
+            continue
+        assets = {asset["name"] for asset in release["assets"]}
+        if MAC_PACKAGE not in assets:
+            continue
+        number = tuple(map(int, version.groups()))
+        preview = release["prerelease"]
+        if preview not in current or number > current[preview][0]:
+            current[preview] = (number, feed_entry(release, assets))
+    save_update_feed([entry for _, entry in current.values()])
 
 
 def main():
     version = os.environ["RELEASE_VERSION"]
     preview = os.environ["RELEASE_PREVIEW"] == "true"
-    if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version):
+    if not re.fullmatch(VERSION, version):
         raise SystemExit("Use a numeric version such as 0.1.0")
     if CASK.exists():
         prior = re.search(r'^  version "([0-9.]+)"$', CASK.read_text(), re.MULTILINE)
@@ -146,7 +177,9 @@ def main():
         raise SystemExit("The draft release ID must be numeric")
     status = json.loads(gh("api", f"repos/{REPO}/releases/{draft_id}", capture=True)) if draft_id else find_release(tag)
     if status is None:
-        body = "从下方下载适合你设备的安装包。安装和使用方法见仓库首页。"
+        body = os.environ.get("RELEASE_NOTES", "").strip()
+        if not body:
+            body = "从下方下载适合你设备的安装包。安装和使用方法见仓库首页。"
         status = json.loads(gh("api", f"repos/{REPO}/releases", "--method", "POST",
                               "-f", f"tag_name={tag}", "-f", f"name=OpenRemote {tag}",
                               "-f", f"body={body}", "-F", "draft=true", capture=True))
@@ -168,12 +201,15 @@ def main():
     if any(assets.get(file.name, {}).get("digest") != "sha256:" + digest(file) for file in files):
         raise SystemExit("GitHub asset checksums do not match the package run")
     if status["draft"]:
-        gh("api", f"repos/{REPO}/releases/{status['id']}", "--method", "PATCH",
-           "-F", "draft=false", "-F", f"prerelease={str(preview).lower()}",
-           "-f", f"make_latest={str(not preview).lower()}", "--silent")
+        status = json.loads(gh("api", f"repos/{REPO}/releases/{status['id']}", "--method", "PATCH",
+                               "-F", "draft=false", "-F", f"prerelease={str(preview).lower()}",
+                               "-f", f"make_latest={str(not preview).lower()}", capture=True))
     write_cask(version, assets[MAC_PACKAGE])
-    write_update_feed(status, preview, assets)
+    write_update_feed(status, assets)
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--sync-feed"]:
+        sync_update_feed()
+    else:
+        main()
