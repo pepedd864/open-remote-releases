@@ -7,7 +7,7 @@
 <p align="center">下载客户端预览包和自建服务端。</p>
 
 <p align="center">
-  <a href="https://github.com/pepedd864/open-remote-releases/actions/runs/46767606614#artifacts"><strong>↓ 下载已验证构建</strong></a>
+  <a href="https://github.com/pepedd864/open-remote-releases/actions/runs/46773800600#artifacts"><strong>↓ 下载已验证构建</strong></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/pepedd864/open-remote-releases/actions/workflows/package.yml">构建记录</a>
   &nbsp;·&nbsp;
@@ -22,7 +22,7 @@
 
 ---
 
-**已验证构建 · 2026-12-02 · `294b506`**
+**已验证构建 · 2026-12-02 · `d066093`**
 
 下载文件位于构建详情页的 **Artifacts** 区域，保留 14 天。链接过期后，可从构建记录打开最近一次成功的运行。
 
@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | **Windows** | x64 · ZIP | 完整解压后运行 `OpenRemote.exe`。包内含远控助手和虚拟显示驱动。 |
 | **macOS** | Apple Silicon · ZIP | 解压后打开 `OpenRemote.app`。预览包采用临时签名。 |
-| **Android** | APK | 调试签名预览包，可安装试用。 |
+| **Android** | ARM64 / x86-64 · APK | 调试签名预览包，可安装试用。 |
 | **iOS** | 设备版 `.app` · ZIP | 未签名构建，供编译验证。 |
 
 ## 自建服务端与 Web
