@@ -17,15 +17,18 @@
 | Windows x64 | `open-remote-windows-x64.zip` | 完整解压后运行 `OpenRemote.exe`。 |
 | macOS Apple Silicon | `open-remote-macos-arm64.zip` | 解压后将 `OpenRemote.app` 拖到「应用程序」。 |
 | Android | `open-remote-android-preview.apk` | 在手机上打开 APK 安装。 |
+| iOS | `open-remote-ios-unsigned-preview.zip` | iPhone / iPad 预览包，需签名后安装。 |
 
 ### 用 Homebrew 安装 macOS 客户端
 
 ```bash
 brew tap pepedd864/open-remote https://github.com/pepedd864/open-remote-releases.git
-brew install --cask pepedd864/open-remote/open-remote
+brew install --cask open-remote
 ```
 
-更新时运行 `brew update`，再运行 `brew upgrade --cask pepedd864/open-remote/open-remote`。
+如果 Homebrew 提示需要信任安装源，运行 `brew trust pepedd864/open-remote` 后重新安装。
+
+更新时运行 `brew update`，再运行 `brew upgrade --cask open-remote`。
 
 ## 开始使用
 
