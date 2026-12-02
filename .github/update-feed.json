@@ -1,8 +1,8 @@
 [
   {
-    "tag_name": "v0.1.1",
+    "tag_name": "v0.1.2",
     "prerelease": true,
-    "body": "从下方下载适合你设备的安装包。安装和使用方法见仓库首页。",
+    "body": "恢复原来的检查更新界面。更新说明与 GitHub 发布页同步。",
     "assets": [
       {
         "name": "SHA256SUMS.txt"
