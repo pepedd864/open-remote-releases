@@ -7,10 +7,12 @@
 <p align="center">用电脑或手机远程控制你的电脑。</p>
 
 <p align="center">
-  <a href="https://github.com/pepedd864/open-remote-releases/releases"><strong>下载 OpenRemote</strong></a>
+  <a href="https://github.com/pepedd864/open-remote-releases/releases"><strong>OpenRemote 发布与下载</strong></a>
 </p>
 
 ## 安装
+
+新版安装包发布后，可在发布页按平台下载。
 
 | 平台 | 文件 | 安装方式 |
 | --- | --- | --- |
@@ -20,6 +22,8 @@
 | iOS | `open-remote-ios-unsigned-preview.zip` | iPhone / iPad 预览包，需签名后安装。 |
 
 ### 用 Homebrew 安装 macOS 客户端
+
+Homebrew 安装包发布后，可运行以下命令。
 
 ```bash
 brew tap pepedd864/open-remote https://github.com/pepedd864/open-remote-releases.git
