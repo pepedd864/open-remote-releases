@@ -1,18 +1,1 @@
-[
-  {
-    "tag_name": "v0.1.5",
-    "prerelease": false,
-    "body": "- 在终端里用一根手指就能上下滑动，松手后还能顺着惯性继续滚动。\n- 在 vim、htop 里上下滑动，就像用鼠标滚轮一样滚动内容。\n- 安卓底部导航栏换成了 Material 3 系统样式，固定在屏幕底部。\n- 进入设备详情、账号安全等子页面时，底栏依然可见，随时可以切换标签。",
-    "assets": [
-      {
-        "name": "SHA256SUMS.txt"
-      },
-      {
-        "name": "SOURCE_COMMIT.txt"
-      },
-      {
-        "name": "open-remote-android-preview.apk"
-      }
-    ]
-  }
-]
+[]
