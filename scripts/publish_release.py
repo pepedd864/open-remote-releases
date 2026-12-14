@@ -145,19 +145,31 @@ def save_update_feed(entries):
 
 
 def sync_update_feed():
+    # Keep, for every installable package, the newest release that carries it,
+    # so an Android-only release does not hide the latest desktop build (and
+    # vice versa). Clients skip entries without their own package.
+    feed_packages = (
+        PACKAGES["macos-arm64"][0],
+        PACKAGES["windows-x64"][0],
+        PACKAGES["android-preview"][0],
+    )
     current = {}
     for release in list_releases():
         version = re.fullmatch("v" + VERSION, release["tag_name"])
         if release["draft"] or version is None:
             continue
         assets = {asset["name"] for asset in release["assets"]}
-        if MAC_PACKAGE not in assets:
-            continue
         number = tuple(map(int, version.groups()))
-        preview = release["prerelease"]
-        if preview not in current or number > current[preview][0]:
-            current[preview] = (number, feed_entry(release, assets))
-    save_update_feed([entry for _, entry in current.values()])
+        for package in feed_packages:
+            if package not in assets:
+                continue
+            key = (release["prerelease"], package)
+            if key not in current or number > current[key][0]:
+                current[key] = (number, release, assets)
+    entries = {}
+    for number, release, assets in current.values():
+        entries[(release["prerelease"], number)] = feed_entry(release, assets)
+    save_update_feed([entries[key] for key in sorted(entries, reverse=True)])
 
 
 def main():
