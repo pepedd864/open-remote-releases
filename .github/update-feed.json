@@ -1,9 +1,12 @@
 [
   {
-    "tag_name": "v0.1.9",
+    "tag_name": "v0.1.10",
     "prerelease": false,
-    "body": "- 中文系统下应用名改为「开源远控」，英文系统仍为 Open Remote。\n- 新图标与启动页：浅色模式白底、深色模式黑底，中间为彩色标志；支持安卓 13 及以上的主题图标。\n- 码率控制统一重构：丢包和弱网下点击更跟手、卡顿更少、画质更稳（丢包 3% 时点击 P95 约快 54 ms，最长卡顿由约 0.6 秒降到约 0.2 秒）。\n- 连接与换网：首次连接更快；Wi-Fi 与移动数据切换后自动接回会话。\n",
+    "body": "- 多屏分窗：每块屏幕可以拖出成独立窗口，再拖回标签；独立窗口和主窗口用同一套工具栏和控制中心，设置两边同步。\n- 按窗口远程：可以只远控对方电脑上的单个应用窗口。\n- 窄窗口适配：工具栏不再整体缩小，空间不够时设备名省略、标签横向滚动、次要按钮收进菜单。\n- 手机改被控电脑分辨率：Windows 上修改后能保留；新增虚拟屏不再卡住；支持 5K；未改动时「应用」变灰。\n- 修复 Windows 被控断开时偶发崩溃；修复手机连 Windows 偶尔拿不到显示器列表。\n- 新增 Linux 客户端和被控端；Mac 深色模式和着色图标恢复，各平台图标更清晰。\n- 高刷新率 Mac 观看端更流畅（约 61 → 84 fps）。\n",
     "assets": [
+      {
+        "name": "OpenRemote-Setup-x64.exe"
+      },
       {
         "name": "SHA256SUMS.txt"
       },
@@ -12,6 +15,27 @@
       },
       {
         "name": "open-remote-android-preview.apk"
+      },
+      {
+        "name": "open-remote-ios-unsigned-preview.zip"
+      },
+      {
+        "name": "open-remote-linux-amd64.tar.gz"
+      },
+      {
+        "name": "open-remote-linux-arm64.tar.gz"
+      },
+      {
+        "name": "open-remote-macos-arm64.dmg"
+      },
+      {
+        "name": "open-remote-macos-arm64.zip"
+      },
+      {
+        "name": "open-remote-web.tar.gz"
+      },
+      {
+        "name": "open-remote-windows-x64.zip"
       }
     ]
   }
