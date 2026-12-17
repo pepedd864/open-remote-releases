@@ -20,6 +20,7 @@
 | macOS Apple Silicon | `open-remote-macos-arm64.zip` | 解压后将 `OpenRemote.app` 拖到「应用程序」。 |
 | Android | `open-remote-android-preview.apk` | 在手机上打开 APK 安装。 |
 | iOS | `open-remote-ios-unsigned-preview.zip` | iPhone / iPad 预览包，需签名后安装。 |
+| Linux x86_64（Ubuntu / Debian） | `open-remote-linux-x64.deb` | 运行 `sudo apt install ./open-remote-linux-x64.deb`。 |
 
 ### 用 Homebrew 安装 macOS 客户端
 
@@ -38,4 +39,4 @@ brew install --cask open-remote
 
 在两台设备上打开 OpenRemote，填写同一个服务器地址并登录同一个账号。在设备列表里选中要控制的电脑，然后发起远控。
 
-如果要自建服务器，从下载页选择对应架构的 Linux 包，解压后运行 `./open-remote signal --help` 查看启动参数。
+如果要自建服务器，从下载页选择对应架构的服务端包 `open-remote-server-linux-amd64.tar.gz` 或 `open-remote-server-linux-arm64.tar.gz`，解压后运行 `./open-remote signal --help` 查看启动参数。
