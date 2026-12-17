@@ -133,7 +133,7 @@ jobs:
             mkdir -p "$pkg"
             GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$pkg/open-remote" ./cmd/open-remote
             cp LICENSE "$pkg/"
-            tar -C "$pkg" -czf "../dist/open-remote-linux-$arch.tar.gz" .
+            tar -C "$pkg" -czf "../dist/open-remote-server-linux-$arch.tar.gz" .
           done
 
       - name: Build Windows portable bundle
