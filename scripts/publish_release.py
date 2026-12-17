@@ -21,8 +21,8 @@ PACKAGES = {
     "ios-unsigned-preview": ("open-remote-ios-unsigned-preview.zip",),
     "web-and-linux-server": (
         "open-remote-web.tar.gz",
-        "open-remote-linux-amd64.tar.gz",
-        "open-remote-linux-arm64.tar.gz",
+        "open-remote-server-linux-amd64.tar.gz",
+        "open-remote-server-linux-arm64.tar.gz",
     ),
 }
 MAC_PACKAGE = PACKAGES["macos-arm64"][0]
@@ -193,7 +193,7 @@ def main():
         if not body:
             body = "从下方下载适合你设备的安装包。安装和使用方法见仓库首页。"
         status = json.loads(gh("api", f"repos/{REPO}/releases", "--method", "POST",
-                              "-f", f"tag_name={tag}", "-f", f"name=OpenRemote {tag}",
+                              "-f", f"tag_name={tag}", "-f", f"name={tag}",
                               "-f", f"body={body}", "-F", "draft=true", capture=True))
         print(f"Draft release ID: {status['id']}", flush=True)
     if status["tag_name"] != tag:
