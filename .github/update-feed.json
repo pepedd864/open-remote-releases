@@ -1,8 +1,8 @@
 [
   {
-    "tag_name": "v0.1.10",
+    "tag_name": "v0.2.0",
     "prerelease": false,
-    "body": "- 多屏分窗：每块屏幕可以拖出成独立窗口，再拖回标签；独立窗口和主窗口用同一套工具栏和控制中心，设置两边同步。\n- 按窗口远程：可以只远控对方电脑上的单个应用窗口。\n- 窄窗口适配：工具栏不再整体缩小，空间不够时设备名省略、标签横向滚动、次要按钮收进菜单。\n- 手机改被控电脑分辨率：Windows 上修改后能保留；新增虚拟屏不再卡住；支持 5K；未改动时「应用」变灰。\n- 修复 Windows 被控断开时偶发崩溃；修复手机连 Windows 偶尔拿不到显示器列表。\n- 新增 Linux 客户端和被控端；Mac 深色模式和着色图标恢复，各平台图标更清晰。\n- 高刷新率 Mac 观看端更流畅（约 61 → 84 fps）。\n",
+    "body": "- 麦克风：Windows、Linux 电脑现在也能把本机麦克风发给被控端；Mac 被控收声不再卡住；所有平台断开即停，新连接默认关闭。\n- 断开后自动恢复：连接中改过的分辨率、缩放、刷新率和屏幕排列，断开、超时或 App 意外退出后都会恢复到连接前。\n- 外观、主题色和语言重启后保留。\n- Mac 观看端点击响应更快：高刷新率屏幕上静止画面的点击回显中位数快约 5 ms。\n- 修复手机控 Mac 时画面底部出现错乱条纹。\n- 修复 Windows 没接显示器时连接后没有画面。\n- 手机导航栏、设置和控制中心恢复原来的图标样式。\n- Linux 设备在设备列表里显示企鹅图标。\n- 新增 Linux 桌面客户端安装包 `open-remote-linux-x64.deb`（Ubuntu/Debian x86_64）。自建服务器的包改名为 `open-remote-server-linux-amd64.tar.gz` 和 `open-remote-server-linux-arm64.tar.gz`（原来叫 `open-remote-linux-*.tar.gz`），内容不变。\n",
     "assets": [
       {
         "name": "OpenRemote-Setup-x64.exe"
@@ -20,16 +20,19 @@
         "name": "open-remote-ios-unsigned-preview.zip"
       },
       {
-        "name": "open-remote-linux-amd64.tar.gz"
-      },
-      {
-        "name": "open-remote-linux-arm64.tar.gz"
+        "name": "open-remote-linux-x64.deb"
       },
       {
         "name": "open-remote-macos-arm64.dmg"
       },
       {
         "name": "open-remote-macos-arm64.zip"
+      },
+      {
+        "name": "open-remote-server-linux-amd64.tar.gz"
+      },
+      {
+        "name": "open-remote-server-linux-arm64.tar.gz"
       },
       {
         "name": "open-remote-web.tar.gz"
