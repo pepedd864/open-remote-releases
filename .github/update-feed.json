@@ -8,6 +8,9 @@
         "name": "OpenRemote-Setup-x64.exe"
       },
       {
+        "name": "SHA256SUMS.txt"
+      },
+      {
         "name": "SOURCE_COMMIT.txt"
       },
       {
