@@ -15,6 +15,9 @@
       },
       {
         "name": "open-remote-server-linux-amd64.tar.gz"
+      },
+      {
+        "name": "open-remote-server-linux-arm64.tar.gz"
       }
     ]
   },
