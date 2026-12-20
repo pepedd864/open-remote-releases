@@ -33,6 +33,9 @@
       },
       {
         "name": "open-remote-server-linux-arm64.tar.gz"
+      },
+      {
+        "name": "open-remote-web.tar.gz"
       }
     ]
   },
