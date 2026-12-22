@@ -104,7 +104,7 @@ jobs:
           - target: android-preview
             runner: ubuntu-24.04
           - target: ios-unsigned-preview
-            runner: macos-26
+            runner: macos-26-intel
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -304,6 +304,7 @@ jobs:
           flutter build ios --release --no-codesign --no-pub
           bundle=build/ios/iphoneos/Runner.app
           test -x "$bundle/Runner"
+          lipo "$bundle/Runner" -verify_arch arm64
           mkdir -p "$RUNNER_TEMP/Payload"
           ditto "$bundle" "$RUNNER_TEMP/Payload/Runner.app"
           ditto -c -k --norsrc --noextattr --noacl --keepParent "$RUNNER_TEMP/Payload" ../../../dist/open-remote-ios-unsigned.ipa
