@@ -4,39 +4,150 @@
 
 <h1 align="center">开源远控 · OpenRemote</h1>
 
-<p align="center">用电脑或手机远程控制你的电脑。</p>
+<p align="center">用电脑、手机或平板，远程控制你的另一台电脑。服务器可以自己搭。</p>
 
 <p align="center">
-  <a href="https://github.com/pepedd864/open-remote-releases/releases"><strong>OpenRemote 发布与下载</strong></a>
+  <a href="https://github.com/pepedd864/open-remote-releases/releases/latest"><strong>下载最新版</strong></a>
+  · <a href="https://github.com/pepedd864/open-remote-releases/releases">更新记录</a>
+  · <a href="https://github.com/pepedd864/open-remote-releases/issues">反馈问题</a>
 </p>
+
+## 能做什么
+
+- **远程桌面**：看画面、用键盘鼠标操作，支持多显示器和声音。
+- **手机、平板控制电脑**：触屏或鼠标指针两种操作方式，带虚拟按键。
+- **文件传输和远程终端**：不用打开远程桌面也能单独使用。
+- **协助别人**：对方给你协助码，你就能连过去帮忙。
+- **优先直连**：两台设备能直接连上时，画面不经过服务器；连不上才走中继。
+
+## 下载
+
+点文件名直接下载最新版。
+
+| 你的设备 | 下载 | 可以被控制 |
+| --- | --- | :---: |
+| Windows（64 位） | [安装程序][win-setup]（推荐） · [免安装压缩包][win-zip] | ✓ |
+| Mac（M 系列芯片，macOS 12 或以上） | [DMG][mac-dmg]（推荐） · [压缩包][mac-zip] | ✓ |
+| Linux（Ubuntu / Debian，64 位） | [deb 安装包][linux] | ✓ |
+| Android 7.0 或以上 | [APK][android] | — |
+| iPhone / iPad（iOS 15 或以上） | [IPA][ios]，需自己签名 | — |
+
+[win-setup]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/OpenRemote-Setup-x64.exe
+[win-zip]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-windows-x64.zip
+[mac-dmg]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-macos-arm64.dmg
+[mac-zip]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-macos-arm64.zip
+[linux]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-linux-x64.deb
+[android]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-android-preview.apk
+[ios]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-ios-unsigned.ipa
 
 ## 安装
 
-新版安装包发布后，可在发布页按平台下载。
+### Windows
 
-| 平台 | 文件 | 安装方式 |
-| --- | --- | --- |
-| Windows x64 | `open-remote-windows-x64.zip` | 完整解压后运行 `OpenRemote.exe`。 |
-| macOS Apple Silicon | `open-remote-macos-arm64.zip` | 解压后将 `OpenRemote.app` 拖到「应用程序」。 |
-| Android | `open-remote-android-preview.apk` | 在手机上打开 APK 安装。 |
-| iOS | `open-remote-ios-unsigned-preview.zip` | iPhone / iPad 预览包，需签名后安装。 |
-| Linux x86_64（Ubuntu / Debian） | `open-remote-linux-x64.deb` | 运行 `sudo apt install ./open-remote-linux-x64.deb`。 |
+运行安装程序，按提示完成。用压缩包的话，要先**完整解压**，再运行 `OpenRemote.exe`。
 
-### 用 Homebrew 安装 macOS 客户端
+如果系统提示“Windows 已保护你的电脑”，点「更多信息」→「仍要运行」。
 
-Homebrew 安装包发布后，可运行以下命令。
+### Mac
+
+1. 打开 DMG，把 OpenRemote 拖到「应用程序」。
+2. 安装包没有经过苹果公证，第一次打开可能被拦下。到「系统设置 → 隐私与安全性」，点「仍要打开」。
+3. 要让别人控制这台 Mac，按应用里的提示打开「屏幕录制」和「辅助功能」权限。
+
+也可以用 Homebrew 安装：
 
 ```bash
 brew tap pepedd864/open-remote https://github.com/pepedd864/open-remote-releases.git
 brew install --cask open-remote
 ```
 
-如果 Homebrew 提示需要信任安装源，运行 `brew trust pepedd864/open-remote` 后重新安装。
+### Linux
 
-更新时运行 `brew update`，再运行 `brew upgrade --cask open-remote`。
+在下载目录运行：
+
+```bash
+sudo apt install ./open-remote-linux-x64.deb
+```
+
+要让别人控制这台 Linux 电脑，登录时请选 X11（Xorg）桌面，暂不支持 Wayland。
+
+### Android
+
+在手机上打开 APK，按提示允许安装未知来源的应用。
+
+### iPhone / iPad
+
+IPA 没有签名，需要用 Sideloadly、AltStore 这类工具，以自己的 Apple 账号签名后安装。
 
 ## 开始使用
 
-在两台设备上打开 OpenRemote，填写同一个服务器地址并登录同一个账号。在设备列表里选中要控制的电脑，然后发起远控。
+1. 两台设备都装好 OpenRemote，填写**同一个服务器地址**。
+2. 登录**同一个账号**。手机已经登录的话，可以直接扫电脑上的二维码登录。
+3. 在设备列表里点要控制的电脑，发起远控。
 
-如果要自建服务器，从下载页选择对应架构的服务端包 `open-remote-server-linux-amd64.tar.gz` 或 `open-remote-server-linux-arm64.tar.gz`，解压后运行 `./open-remote signal --help` 查看启动参数。
+只想临时帮别人一次，不用登录同一个账号：让对方把协助码发给你，在「协助」里输入。
+
+## 常见问题
+
+**连接失败或突然断开怎么办？**
+先看界面上显示的原因。0.2.5 起会说明是电脑端出错、对方结束，还是断网等，需要两端都更新到 0.2.5。
+
+**设备列表里看不到电脑？**
+检查两台设备的服务器地址和账号是否一样，以及那台电脑上的 OpenRemote 是否开着。
+
+**怎么反馈问题？**
+在应用设置里「导出诊断日志」，再到 [Issues](https://github.com/pepedd864/open-remote-releases/issues) 说明系统版本和操作步骤。Issues 是公开的，上传日志前请先确认里面没有你不想公开的内容。
+
+## 自己搭服务器
+
+服务器负责账号、设备列表和帮两台设备建立连接。需要一台 Linux 服务器、一个域名和一个能发邮件的 SMTP 账号。
+
+> 没有配置邮件服务就不能注册账号，因为注册需要邮箱验证码。
+
+1. 下载服务端并解压：[x86_64][srv-amd64] · [ARM64][srv-arm64]
+
+2. 生成两个不同的密钥，分别用作主机密钥和中继密钥：
+
+   ```bash
+   ./open-remote generate-secret
+   ```
+
+3. 设置环境变量，然后启动账号服务：
+
+   ```bash
+   export OPENREMOTE_HOST_KEY='第一个密钥'
+   export OPENREMOTE_TURN_SECRET='第二个密钥'
+   export OPENREMOTE_SMTP_HOST='smtp.example.com'
+   export OPENREMOTE_SMTP_PORT='587'
+   export OPENREMOTE_SMTP_USER='邮箱账号'
+   export OPENREMOTE_SMTP_PASS='邮箱密码或授权码'
+   export OPENREMOTE_SMTP_FROM='发件邮箱'
+
+   ./open-remote signal \
+     -listen 127.0.0.1:8080 \
+     -trusted-proxy-ip 127.0.0.1 \
+     -account-dir ./accounts \
+     -stun-url stun:你的域名:3478 \
+     -turn-url 'turn:你的域名:3478?transport=udp' \
+     -turn-tcp-url 'turn:你的域名:3478?transport=tcp'
+   ```
+
+4. 设备之间不能直连时要靠中继。用同一个中继密钥，另外启动它：
+
+   ```bash
+   export OPENREMOTE_TURN_SECRET='第二个密钥'
+   ./open-remote relay -listen 0.0.0.0:3478 -relay-bind 0.0.0.0 -public-ip 服务器公网IP -tcp
+   ```
+
+5. 用 Caddy 或 Nginx 给 `127.0.0.1:8080` 配上 HTTPS，并让它用访客的真实 IP 覆盖 `X-Real-IP` 请求头。公网地址必须用 HTTPS。
+
+6. 防火墙放行 TCP 80、443、3478，以及 UDP 3478 和 49160–49259。
+
+全部参数用 `./open-remote signal --help` 和 `./open-remote relay --help` 查看。
+
+[srv-amd64]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-server-linux-amd64.tar.gz
+[srv-arm64]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-server-linux-arm64.tar.gz
+
+## 校验下载文件
+
+每个版本都附带 [SHA256SUMS.txt](https://github.com/pepedd864/open-remote-releases/releases/latest/download/SHA256SUMS.txt)。在 Mac 或 Linux 的下载目录运行 `shasum -a 256 文件名`，和里面的值对比即可。
