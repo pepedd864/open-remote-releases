@@ -103,7 +103,7 @@ jobs:
           - target: android-preview
             runner: ubuntu-24.04
           - target: ios-unsigned-preview
-            runner: macos-15
+            runner: macos-26
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -128,7 +128,8 @@ jobs:
         if: matrix.target == 'android-preview'
         with:
           distribution: temurin
-          java-version: '17'
+          # AGP 9.3.1 lint uses List.removeLast(), which requires a Java 21 runtime.
+          java-version: '21'
 
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         if: matrix.target == 'android-preview'
