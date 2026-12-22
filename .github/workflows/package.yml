@@ -97,7 +97,8 @@ jobs:
           - target: linux-x64
             runner: ubuntu-24.04
           - target: windows-x64
-            runner: windows-2025
+            # webview_windows still uses /await and requires the Visual Studio 2022 toolchain.
+            runner: windows-2022
           - target: macos-arm64
             runner: macos-15
           - target: android-preview
