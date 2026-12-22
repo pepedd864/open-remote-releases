@@ -44,11 +44,14 @@ jobs:
       RELEASE_NOTES: ${{ inputs.release_notes }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Test package checks
+        run: python3 -B scripts/test_publish_release.py
       - name: Verify package run
         run: |
+          [[ "$GITHUB_REF" == refs/heads/master ]]
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
-            jq -e '.conclusion == "success" and .path == ".github/workflows/package.yml"'
+            jq -e '.head_branch == "master" and .event == "workflow_dispatch" and .conclusion == "success" and .path == ".github/workflows/package.yml"'
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           github-token: ${{ github.token }}

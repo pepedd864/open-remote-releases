@@ -15,10 +15,11 @@ from zipfile import ZipFile
 
 
 PACKAGES = {
-    "windows-x64": ("open-remote-windows-x64.zip",),
-    "macos-arm64": ("open-remote-macos-arm64.zip",),
+    "windows-x64": ("open-remote-windows-x64.zip", "OpenRemote-Setup-x64.exe"),
+    "macos-arm64": ("open-remote-macos-arm64.zip", "open-remote-macos-arm64.dmg"),
+    "linux-x64": ("open-remote-linux-x64.deb", "open-remote-ffmpeg-source.zip"),
     "android-preview": ("open-remote-android-preview.apk",),
-    "ios-unsigned-preview": ("open-remote-ios-unsigned-preview.zip",),
+    "ios-unsigned-preview": ("open-remote-ios-unsigned.ipa",),
     "web-and-linux-server": (
         "open-remote-web.tar.gz",
         "open-remote-server-linux-amd64.tar.gz",
@@ -51,14 +52,31 @@ def collect_packages(version):
             raise SystemExit(f"Expected exactly one artifact for {target}")
         artifact = matches[0]
         revision = (artifact / "SOURCE_COMMIT.txt").read_text().strip()
-        if not re.fullmatch("[0-9a-f]{40}", revision) or not artifact.name.endswith(revision[:12]):
+        if not re.fullmatch("[0-9a-f]{40}", revision) or artifact.name != f"open-remote-{target}-{revision[:12]}":
             raise SystemExit(f"Invalid source revision in {artifact.name}")
         sources.add(revision)
         for filename in filenames:
-            shutil.copyfile(artifact / filename, dist / filename)
+            src = artifact / filename
+            if not src.is_file() or src.is_symlink() or not src.stat().st_size:
+                raise SystemExit(f"Missing or empty release file: {filename}")
+            shutil.copyfile(src, dist / filename)
     if len(sources) != 1:
         raise SystemExit("The packages come from different source revisions")
 
+    with ZipFile(dist / "open-remote-windows-x64.zip") as archive:
+        for path in ("OpenRemoteDesktopHelper.exe", "open-remote.exe", "ffmpeg/avcodec-62.dll",
+                     "ffmpeg/avutil-60.dll", "ffmpeg/licenses/COPYING.LGPLv2.1"):
+            archive.getinfo(path)
+    with ZipFile(dist / "open-remote-android-preview.apk") as archive:
+        for abi in ("arm64-v8a", "x86_64"):
+            archive.getinfo(f"lib/{abi}/libopenremote_viewer_core.so")
+    with ZipFile(dist / "open-remote-ios-unsigned.ipa") as archive:
+        archive.getinfo("Payload/Runner.app/Runner")
+    with ZipFile(dist / "open-remote-ffmpeg-source.zip") as archive:
+        archive.getinfo("COPYING.LGPLv2.1")
+        archive.getinfo("scripts/windows-ffmpeg.patch")
+        if not any(re.fullmatch(r"ffmpeg-[0-9.]+\.tar\.xz", f) for f in archive.namelist()):
+            raise SystemExit("Missing FFmpeg source tarball")
     with ZipFile(dist / MAC_PACKAGE) as archive:
         info = plistlib.loads(archive.read("OpenRemote.app/Contents/Info.plist"))
     if info["CFBundleShortVersionString"] != version:
