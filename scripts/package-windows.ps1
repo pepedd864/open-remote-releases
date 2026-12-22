@@ -60,7 +60,7 @@ try {
         throw "Inno Setup extraction exited with code $($bootstrapProcess.ExitCode)"
     }
 
-    $installer = Join-Path $workspace 'OpenRemote-Setup-x64.exe'
+    $installer = Join-Path $workspace 'open-remote-windows-x64-setup.exe'
     & (Join-Path $compilerDir 'ISCC.exe') "/DBundleDir=$bundle" "/DAppVersion=$appVersion" "/DFileVersion=$fileVersion" "/DAppIcon=$icon" "/O$workspace" (Join-Path $PSScriptRoot 'open-remote.iss')
     if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $installer -PathType Leaf)) {
         throw 'OpenRemote installer compilation failed'

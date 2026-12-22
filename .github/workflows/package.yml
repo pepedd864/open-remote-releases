@@ -177,13 +177,14 @@ jobs:
           bash scripts/build-web.sh "$PWD/.build/web"
           test -s .build/web/index.html
           test -s .build/web/main.dart.js
+          export COPYFILE_DISABLE=1
           tar -C .build/web -czf ../dist/open-remote-web.tar.gz .
           for arch in amd64 arm64; do
             pkg=".build/server-$arch"
             mkdir -p "$pkg"
             GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$pkg/open-remote" ./cmd/open-remote
             cp LICENSE NOTICE THIRD_PARTY.md "$pkg/"
-            tar -C "$pkg" -czf "../dist/open-remote-server-linux-$arch.tar.gz" .
+            tar --no-xattrs --exclude='._*' -C "$pkg" -czf "../dist/open-remote-server-linux-$arch.tar.gz" .
           done
 
       - name: Build Linux desktop package and corresponding FFmpeg sources
@@ -246,7 +247,7 @@ jobs:
         if: matrix.target == 'macos-arm64'
         run: bash release/scripts/package-macos.sh source/apps/openremote/build/macos/Build/Products/Release/OpenRemote.app dist
 
-      - name: Build Android preview APK
+      - name: Build Android APK
         if: matrix.target == 'android-preview'
         working-directory: source/apps/openremote
         shell: bash
@@ -288,12 +289,21 @@ jobs:
           trap 'rm -f "$key"' EXIT
           umask 077
           printf '%s' "$KEYSTORE" | base64 -d > "$key"
-          apk=dist/open-remote-android-preview.apk
+          apk=dist/open-remote-android.apk
           "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --out "$apk" source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk
           "$signer" verify --print-certs "$apk" > "$RUNNER_TEMP/apk-cert.txt"
           grep -Fx 'Signer #1 certificate SHA-256 digest: 0eba4031619fc869d28bb9a9586705776a5f53a4efc2c317014020fd72e14400' "$RUNNER_TEMP/apk-cert.txt"
           rm -f "$apk.idsig"
+
+      - name: Keep the Android download for clients through 0.3.0
+        if: matrix.target == 'android-preview'
+        run: |
+          if [[ "${{ inputs.verify_only }}" == true ]]; then
+            cp source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk dist/open-remote-android.apk
+          fi
+          cp dist/open-remote-android.apk dist/open-remote-android-preview.apk
+          cmp dist/open-remote-android.apk dist/open-remote-android-preview.apk
 
       - name: Build unsigned iOS app
         if: matrix.target == 'ios-unsigned-preview'
@@ -307,8 +317,8 @@ jobs:
           lipo "$bundle/Runner" -verify_arch arm64
           mkdir -p "$RUNNER_TEMP/Payload"
           ditto "$bundle" "$RUNNER_TEMP/Payload/Runner.app"
-          ditto -c -k --norsrc --noextattr --noacl --keepParent "$RUNNER_TEMP/Payload" ../../../dist/open-remote-ios-unsigned.ipa
-          unzip -tq ../../../dist/open-remote-ios-unsigned.ipa Payload/Runner.app/Runner
+          ditto -c -k --norsrc --noextattr --noacl --keepParent "$RUNNER_TEMP/Payload" ../../../dist/open-remote-ios.ipa
+          unzip -tq ../../../dist/open-remote-ios.ipa Payload/Runner.app/Runner
 
       - name: Save build packages
         if: ${{ !inputs.verify_only }}

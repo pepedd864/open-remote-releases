@@ -22,7 +22,7 @@
 
 ## 下载
 
-点文件名直接下载最新版。
+点文件名直接下载最新版。若新版文件名尚不可用，请从[最新发布页](https://github.com/pepedd864/open-remote-releases/releases/latest)的 Assets 下载。
 
 | 你的设备 | 下载 | 可以被控制 |
 | --- | --- | :---: |
@@ -32,13 +32,13 @@
 | Android 7.0 或以上 | [APK][android] | — |
 | iPhone / iPad（iOS 15 或以上） | [IPA][ios]，需自己签名 | — |
 
-[win-setup]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/OpenRemote-Setup-x64.exe
+[win-setup]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-windows-x64-setup.exe
 [win-zip]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-windows-x64.zip
 [mac-dmg]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-macos-arm64.dmg
 [mac-zip]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-macos-arm64.zip
 [linux]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-linux-x64.deb
-[android]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-android-preview.apk
-[ios]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-ios-unsigned.ipa
+[android]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-android.apk
+[ios]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-ios.ipa
 
 ## 安装
 

@@ -15,11 +15,11 @@ from zipfile import ZipFile
 
 
 PACKAGES = {
-    "windows-x64": ("open-remote-windows-x64.zip", "OpenRemote-Setup-x64.exe"),
+    "windows-x64": ("open-remote-windows-x64.zip", "open-remote-windows-x64-setup.exe"),
     "macos-arm64": ("open-remote-macos-arm64.zip", "open-remote-macos-arm64.dmg"),
     "linux-x64": ("open-remote-linux-x64.deb", "open-remote-ffmpeg-source.zip"),
-    "android-preview": ("open-remote-android-preview.apk",),
-    "ios-unsigned-preview": ("open-remote-ios-unsigned.ipa",),
+    "android-preview": ("open-remote-android.apk", "open-remote-android-preview.apk"),
+    "ios-unsigned-preview": ("open-remote-ios.ipa",),
     "web-and-linux-server": (
         "open-remote-web.tar.gz",
         "open-remote-server-linux-amd64.tar.gz",
@@ -67,10 +67,13 @@ def collect_packages(version):
         for path in ("OpenRemoteDesktopHelper.exe", "open-remote.exe", "ffmpeg/avcodec-62.dll",
                      "ffmpeg/avutil-60.dll", "ffmpeg/licenses/COPYING.LGPLv2.1"):
             archive.getinfo(path)
-    with ZipFile(dist / "open-remote-android-preview.apk") as archive:
+    android, legacy = PACKAGES["android-preview"]
+    if digest(dist / android) != digest(dist / legacy):
+        raise SystemExit("Android packages differ")
+    with ZipFile(dist / android) as archive:
         for abi in ("arm64-v8a", "x86_64"):
             archive.getinfo(f"lib/{abi}/libopenremote_viewer_core.so")
-    with ZipFile(dist / "open-remote-ios-unsigned.ipa") as archive:
+    with ZipFile(dist / "open-remote-ios.ipa") as archive:
         archive.getinfo("Payload/Runner.app/Runner")
     with ZipFile(dist / "open-remote-ffmpeg-source.zip") as archive:
         archive.getinfo("COPYING.LGPLv2.1")
@@ -169,7 +172,7 @@ def sync_update_feed():
     feed_packages = (
         PACKAGES["macos-arm64"][0],
         PACKAGES["windows-x64"][0],
-        PACKAGES["android-preview"][0],
+        *PACKAGES["android-preview"],
     )
     current = {}
     for release in list_releases():
