@@ -8,7 +8,7 @@
 
 ## 签名配置
 
-源码仓库私有期间，`SOURCE_DEPLOY_KEY` 只需读取源码。正式包使用以下 Actions secrets，勿将签名材料放入代码、日志和构建产物。
+构建从公开源码仓库取代码，无需部署密钥。正式包使用以下 Actions secrets，勿将签名材料放入代码、日志和构建产物。
 
 - Android 使用 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEY_ALIAS`、`ANDROID_STORE_PASSWORD` 和 `ANDROID_KEY_PASSWORD`。签名后核对证书指纹，确保和已安装的正式版一致。
 - macOS 使用 `MACOS_CERT_P12_BASE64`、`MACOS_CERT_PASSWORD` 和 `MACOS_CERT_SHA1`。使用与已安装应用一致的签名身份和指定要求。iOS 提供未签名 IPA。

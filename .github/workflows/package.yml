@@ -47,7 +47,6 @@ jobs:
           repository: ${{ env.SOURCE_REPOSITORY }}
           ref: refs/heads/master
           fetch-depth: 0
-          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
           persist-credentials: false
       - name: Record source revision
         id: revision
@@ -110,7 +109,6 @@ jobs:
         with:
           repository: ${{ env.SOURCE_REPOSITORY }}
           ref: ${{ needs.source.outputs.commit }}
-          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
           persist-credentials: false
           path: source
 
@@ -136,6 +134,16 @@ jobs:
         if: matrix.target == 'android-preview'
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;28.2.13676358'
+
+      - name: Provide unzip for Flutter and font extraction
+        if: matrix.target == 'windows-x64'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) {
+            choco install unzip --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Get-Command unzip.exe -ErrorAction Stop
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
