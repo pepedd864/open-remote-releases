@@ -22,7 +22,7 @@
 
 ## 下载
 
-点文件名直接下载最新版。若新版文件名尚不可用，请从[最新发布页](https://github.com/pepedd864/open-remote-releases/releases/latest)的 Assets 下载。
+点文件名直接下载最新版。
 
 | 你的设备 | 下载 | 可以被控制 |
 | --- | --- | :---: |
