@@ -71,8 +71,10 @@ def collect_packages(version):
     if digest(dist / android) != digest(dist / legacy):
         raise SystemExit("Android packages differ")
     with ZipFile(dist / android) as archive:
-        for abi in ("arm64-v8a", "x86_64"):
-            archive.getinfo(f"lib/{abi}/libopenremote_viewer_core.so")
+        archive.getinfo("lib/arm64-v8a/libopenremote_viewer_core.so")
+        for path in archive.namelist():
+            if path.startswith("lib/") and not path.startswith("lib/arm64-v8a/"):
+                raise SystemExit(f"Unexpected Android ABI: {path}")
     with ZipFile(dist / "open-remote-ios.ipa") as archive:
         archive.getinfo("Payload/Runner.app/Runner")
     with ZipFile(dist / "open-remote-ffmpeg-source.zip") as archive:

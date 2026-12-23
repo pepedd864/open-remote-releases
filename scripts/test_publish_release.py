@@ -32,8 +32,7 @@ class PackageTest(unittest.TestCase):
         self.archive("open-remote-windows-x64.zip", "OpenRemoteDesktopHelper.exe", "open-remote.exe",
                      "ffmpeg/avcodec-62.dll", "ffmpeg/avutil-60.dll", "ffmpeg/licenses/COPYING.LGPLv2.1")
         self.archive("open-remote-ios.ipa", "Payload/Runner.app/Runner")
-        self.archive("open-remote-android.apk", "lib/arm64-v8a/libopenremote_viewer_core.so",
-                     "lib/x86_64/libopenremote_viewer_core.so")
+        self.archive("open-remote-android.apk", "lib/arm64-v8a/libopenremote_viewer_core.so")
         self.archive("open-remote-ffmpeg-source.zip", "COPYING.LGPLv2.1", "ffmpeg-8.1.4.tar.xz",
                      "scripts/windows-ffmpeg.patch")
 
@@ -81,9 +80,15 @@ class PackageTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "different source"):
             publish.collect_packages("1.0.0")
 
-    def test_missing_android_abi(self):
-        self.archive("open-remote-android.apk", "lib/arm64-v8a/libopenremote_viewer_core.so")
-        with self.assertRaisesRegex(KeyError, "x86_64"):
+    def test_missing_android_core(self):
+        self.archive("open-remote-android.apk", "lib/arm64-v8a/libapp.so")
+        with self.assertRaisesRegex(KeyError, "libopenremote_viewer_core"):
+            publish.collect_packages("1.0.0")
+
+    def test_unexpected_android_dependency(self):
+        self.archive("open-remote-android.apk", "lib/arm64-v8a/libopenremote_viewer_core.so",
+                     "lib/x86_64/libother.so")
+        with self.assertRaisesRegex(SystemExit, "Unexpected Android ABI"):
             publish.collect_packages("1.0.0")
 
     def test_missing_windows_helper(self):

@@ -189,10 +189,13 @@ jobs:
           test -s .build/web/main.dart.js
           export COPYFILE_DISABLE=1
           tar -C .build/web -czf ../dist/open-remote-web.tar.gz .
+          version=$(awk '/^version:/ {print $2}' apps/openremote/pubspec.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
+          revision=$(git rev-parse HEAD)
           for arch in amd64 arm64; do
             pkg=".build/server-$arch"
             mkdir -p "$pkg"
-            GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$pkg/open-remote" ./cmd/open-remote
+            GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildVersion=$version -X main.buildCommit=$revision" -o "$pkg/open-remote" ./cmd/open-remote
             cp LICENSE NOTICE THIRD_PARTY.md "$pkg/"
             tar --no-xattrs --exclude='._*' -C "$pkg" -czf "../dist/open-remote-server-linux-$arch.tar.gz" .
           done
@@ -270,9 +273,21 @@ jobs:
         working-directory: source/apps/openremote
         shell: bash
         run: |
-          abis=(arm64-v8a x86_64)
+          # AAR dependencies can include extra ABIs even with a single Flutter target.
+          init="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$init"
+          cat > "$init/openremote-arm64.gradle" <<'GRADLE'
+          beforeProject { project ->
+              project.pluginManager.withPlugin("com.android.application") {
+                  project.androidComponents.finalizeDsl { android ->
+                      android.defaultConfig.ndk.abiFilters.clear()
+                      android.defaultConfig.ndk.abiFilters.add("arm64-v8a")
+                  }
+              }
+          }
+          GRADLE
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          bash ../../scripts/build-android-core.sh "${abis[@]}"
+          bash ../../scripts/build-android-core.sh arm64-v8a
           export OPENREMOTE_ANDROID_KEYSTORE="$RUNNER_TEMP/verify.jks"
           export OPENREMOTE_ANDROID_KEY_ALIAS=verify
           export OPENREMOTE_ANDROID_STORE_PASSWORD=verifyci
@@ -282,15 +297,14 @@ jobs:
           OPENREMOTE_ANDROID_CERT_SHA256=$(keytool -exportcert -alias verify -storepass verifyci \
             -keystore "$OPENREMOTE_ANDROID_KEYSTORE" | sha256sum | cut -d ' ' -f1)
           export OPENREMOTE_ANDROID_CERT_SHA256
-          flutter build apk --release "--dart-define=OPENREMOTE_SERVER=$APP_SERVER" --no-pub --target-platform android-arm64,android-x64 "--dart-define=OPENREMOTE_UPDATE_PREVIEWS=$UPDATE_PREVIEWS"
+          flutter build apk --release "--dart-define=OPENREMOTE_SERVER=$APP_SERVER" --no-pub --target-platform android-arm64 "--dart-define=OPENREMOTE_UPDATE_PREVIEWS=$UPDATE_PREVIEWS"
           apk=build/app/outputs/flutter-apk/app-release.apk
           build_tools="$ANDROID_HOME/build-tools/36.0.0"
           "$build_tools/apksigner" verify "$apk"
           permissions=$("$build_tools/aapt" dump permissions "$apk")
           grep -F 'android.permission.INTERNET' <<< "$permissions"
-          for abi in "${abis[@]}"; do
-            unzip -tq "$apk" "lib/$abi/libopenremote_viewer_core.so"
-          done
+          unzip -tq "$apk" lib/arm64-v8a/libopenremote_viewer_core.so
+          unzip -Z1 "$apk" | awk '/^lib\// && !/^lib\/arm64-v8a\// {print; bad=1} END {exit bad}'
 
       - name: Sign and verify the Android release certificate
         if: matrix.target == 'android-preview' && !inputs.verify_only
