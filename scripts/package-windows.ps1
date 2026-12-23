@@ -37,6 +37,11 @@ if ($version.ProductVersion -notmatch '^(\d+\.\d+\.\d+)(?:\+\d+)?$') {
 $appVersion = $Matches[1]
 $fileVersion = '{0}.{1}.{2}.{3}' -f $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart, $version.FilePrivatePart
 
+if ($env:SOURCE_VERSION -and ($appVersion -ne ($env:SOURCE_VERSION -split '[+]')[0] -or
+    $fileVersion -ne $env:SOURCE_VERSION.Replace('+', '.'))) {
+    throw "Windows product or file version does not match $env:SOURCE_VERSION"
+}
+
 $compilerVersion = '6.4.3'
 $compilerChecksum = 'f3c42116542c4cc57263c5ba6c4feabfc49fe771f2f98a79d2f7628b8762723b'
 $tag = 'is-' + $compilerVersion.Replace('.', '_')

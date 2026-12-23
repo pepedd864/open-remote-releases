@@ -1,16 +1,23 @@
 name: Package OpenRemote
-run-name: Package OpenRemote from ${{ inputs.source_commit || 'master' }}
+run-name: Package OpenRemote from ${{ inputs.source_tag || inputs.source_commit || 'master' }}
 
 on:
   workflow_dispatch:
     inputs:
+      source_tag:
+        description: Annotated public source tag for signing or release (e.g. v0.3.3)
+        type: string
       source_commit:
-        description: Full SHA from the source repository (blank uses master)
+        description: Verification only, full public master SHA instead of a tag (blank uses master)
         type: string
       verify_only:
         description: Verify all packages without saving app artifacts or using release certificates
         type: boolean
         default: true
+      check_only:
+        description: Check the source selection and release scripts without compiling or signing
+        type: boolean
+        default: false
       macos_intel_retry:
         description: Rebuild only the universal Mac app on Intel for offline signing
         type: boolean
@@ -25,6 +32,7 @@ on:
         type: boolean
 
 permissions:
+  actions: read
   contents: read
 
 env:
@@ -42,6 +50,8 @@ jobs:
     outputs:
       commit: ${{ steps.revision.outputs.commit }}
       short: ${{ steps.revision.outputs.short }}
+      tag: ${{ steps.revision.outputs.tag }}
+      version: ${{ steps.revision.outputs.version }}
       targets: >-
         [{"target":"web-and-linux-server","runner":"ubuntu-24.04"},
          {"target":"linux-x64","runner":"ubuntu-24.04"},
@@ -50,10 +60,12 @@ jobs:
          {"target":"android-preview","runner":"ubuntu-24.04"},
          {"target":"ios-unsigned-preview","runner":"macos-26-intel"}]
     steps:
-      - name: Validate requested commit
-        env:
-          SOURCE_COMMIT: ${{ inputs.source_commit }}
+      - name: Validate package mode
         run: |
+          if [[ "${{ inputs.check_only }}" == true && ( "${{ inputs.verify_only }}" != true || "${{ inputs.local_signing }}" == true ) ]]; then
+            echo "::error::Select verify_only without offline signing to run checks only"
+            exit 1
+          fi
           if [[ "${{ inputs.macos_intel_retry }}" == true && "${{ inputs.local_signing }}" != true ]]; then
             echo "::error::Mac retry requires offline signing"
             exit 1
@@ -63,37 +75,52 @@ jobs:
             exit 1
           fi
           [[ "$GITHUB_REF" == refs/heads/master ]] || { echo "::error::Run from master"; exit 1; }
-          if [[ -n "$SOURCE_COMMIT" && ! "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Enter the full lowercase commit SHA."
-            exit 1
-          fi
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Check out release tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: release
+          persist-credentials: false
+      - name: Test release checks
+        working-directory: release
+        run: python3 -B -m unittest discover -s scripts
+      - name: Fetch public master and tags
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: ${{ env.SOURCE_REPOSITORY }}
           ref: refs/heads/master
           fetch-depth: 0
+          fetch-tags: true
           persist-credentials: false
-      - name: Record source revision
+          path: source
+      - name: Resolve public source tag and version
         id: revision
         env:
+          INPUT_TAG: ${{ inputs.source_tag }}
           INPUT_COMMIT: ${{ inputs.source_commit }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+          LOCAL_SIGNING: ${{ inputs.local_signing }}
+        run: python3 -B release/scripts/release_source.py
+      - name: Verify public CI for tagged builds
+        if: steps.revision.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ steps.revision.outputs.commit }}
         run: |
-          commit="$INPUT_COMMIT"
-          commit=${commit:-$(git rev-parse HEAD)}
-          if ! git merge-base --is-ancestor "$commit" HEAD; then
-            echo "::error::Choose a commit on the source repository's master branch."
-            exit 1
-          fi
-          git checkout --detach "$commit"
-          {
-            printf 'commit=%s\n' "$commit"
-            printf 'short=%s\n' "${commit:0:12}"
-          } >> "$GITHUB_OUTPUT"
-          printf 'Source revision [%s](https://github.com/%s/commit/%s)\n' "$commit" "$SOURCE_REPOSITORY" "$commit" >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$SOURCE_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$REVISION&branch=master&event=push&per_page=1" |
+            jq -e --arg sha "$REVISION" '.workflow_runs[0] | .head_sha == $sha and .conclusion == "success"'
+
+      - name: Select the exact source revision
+        working-directory: source
+        env:
+          REVISION: ${{ steps.revision.outputs.commit }}
+        run: |
+          git checkout --detach "$REVISION"
+          test "$(git rev-parse HEAD)" = "$REVISION"
 
       # Build the SDK on Linux with the exact FFmpeg sources used by this revision.
       - name: Cross-compile Windows FFmpeg SDK
-        if: ${{ !inputs.macos_intel_retry }}
+        if: ${{ !inputs.check_only && !inputs.macos_intel_retry }}
+        working-directory: source
         run: |
           sdk=llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/llvm.tar.xz" \
@@ -102,7 +129,7 @@ jobs:
           tar -xJf "$RUNNER_TEMP/llvm.tar.xz" -C "$RUNNER_TEMP"
           bash scripts/build-windows-ffmpeg.sh "$RUNNER_TEMP/$sdk" "$RUNNER_TEMP/win-ffmpeg"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !inputs.macos_intel_retry }}
+        if: ${{ !inputs.check_only && !inputs.macos_intel_retry }}
         with:
           name: ffmpeg-sdk-${{ steps.revision.outputs.short }}
           path: ${{ runner.temp }}/win-ffmpeg/ffmpeg-windows.zip
@@ -113,6 +140,11 @@ jobs:
   package:
     name: Package ${{ matrix.target }}
     needs: source
+    if: ${{ !inputs.check_only }}
+    env:
+      SOURCE_COMMIT: ${{ needs.source.outputs.commit }}
+      SOURCE_TAG: ${{ needs.source.outputs.tag }}
+      SOURCE_VERSION: ${{ needs.source.outputs.version }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -169,12 +201,13 @@ jobs:
       - name: Prepare build inputs
         working-directory: source
         shell: bash
-        env:
-          SOURCE_COMMIT: ${{ needs.source.outputs.commit }}
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          test "$(awk '/^version:/ {print $2}' apps/openremote/pubspec.yaml | tr -d '\r')" = "$SOURCE_VERSION"
           mkdir -p ../dist
           printf '%s\n' "$SOURCE_COMMIT" > ../dist/SOURCE_COMMIT.txt
+          printf '%s\n' "$SOURCE_VERSION" > ../dist/SOURCE_VERSION.txt
+          printf '%s\n' "$SOURCE_TAG" > ../dist/SOURCE_TAG.txt
           if ! command -v shasum >/dev/null; then
             shasum() { sha256sum "$3"; }
             export -f shasum
@@ -191,15 +224,18 @@ jobs:
           bash scripts/build-web.sh "$PWD/.build/web"
           test -s .build/web/index.html
           test -s .build/web/main.dart.js
+          jq -e --arg expected "$SOURCE_VERSION" '(.version + "+" + .build_number) == $expected' .build/web/version.json
           export COPYFILE_DISABLE=1
           tar -C .build/web -czf ../dist/open-remote-web.tar.gz .
-          version=$(awk '/^version:/ {print $2}' apps/openremote/pubspec.yaml)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
-          revision=$(git rev-parse HEAD)
+          version=$SOURCE_VERSION
+          revision=$SOURCE_COMMIT
           for arch in amd64 arm64; do
             pkg=".build/server-$arch"
             mkdir -p "$pkg"
             GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildVersion=$version -X main.buildCommit=$revision" -o "$pkg/open-remote" ./cmd/open-remote
+            if [[ "$arch" == amd64 ]]; then
+              [[ "$("$pkg/open-remote" --version)" == "open-remote $version ($revision"* ]]
+            fi
             cp LICENSE NOTICE THIRD_PARTY.md "$pkg/"
             tar --no-xattrs --exclude='._*' -C "$pkg" -czf "../dist/open-remote-server-linux-$arch.tar.gz" .
           done
@@ -223,7 +259,7 @@ jobs:
           export -f flutter
           FFMPEG_DIR="$PWD/.build/linux-ffmpeg/out" bash scripts/package-linux-app.sh
           cp .build/linux-app-dist/openremote-*-linux-amd64.deb ../dist/open-remote-linux-x64.deb
-          dpkg-deb --info ../dist/open-remote-linux-x64.deb
+          test "$(dpkg-deb -f ../dist/open-remote-linux-x64.deb Version)" = "${SOURCE_VERSION%+*}"
           python3 scripts/ffmpeg-source.py
           cp .build/ffmpeg-*-source.zip ../dist/open-remote-ffmpeg-source.zip
 
@@ -260,6 +296,9 @@ jobs:
         shell: bash
         run: |
           flutter build macos --release "--dart-define=OPENREMOTE_SERVER=$APP_SERVER" --no-pub "--dart-define=OPENREMOTE_UPDATE_PREVIEWS=$UPDATE_PREVIEWS"
+          plist=build/macos/Build/Products/Release/OpenRemote.app/Contents/Info.plist
+          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "${SOURCE_VERSION%+*}"
+          test "$(plutil -extract CFBundleVersion raw "$plist")" = "${SOURCE_VERSION#*+}"
       - name: Sign release builds with the existing macOS identity
         if: matrix.target == 'macos-arm64' && !inputs.verify_only
         env:
@@ -305,6 +344,8 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-release.apk
           build_tools="$ANDROID_HOME/build-tools/36.0.0"
           "$build_tools/apksigner" verify "$apk"
+          metadata=$("$build_tools/aapt" dump badging "$apk")
+          grep '^package: ' <<< "$metadata" | grep -F "versionName='${SOURCE_VERSION%+*}'" | grep -F "versionCode='${SOURCE_VERSION#*+}'"
           permissions=$("$build_tools/aapt" dump permissions "$apk")
           grep -F 'android.permission.INTERNET' <<< "$permissions"
           unzip -tq "$apk" lib/arm64-v8a/libopenremote_viewer_core.so
@@ -350,6 +391,8 @@ jobs:
           flutter build ios --release "--dart-define=OPENREMOTE_SERVER=$APP_SERVER" --no-codesign --no-pub
           bundle=build/ios/iphoneos/Runner.app
           test -x "$bundle/Runner"
+          test "$(plutil -extract CFBundleShortVersionString raw "$bundle/Info.plist")" = "${SOURCE_VERSION%+*}"
+          test "$(plutil -extract CFBundleVersion raw "$bundle/Info.plist")" = "${SOURCE_VERSION#*+}"
           lipo "$bundle/Runner" -verify_arch arm64
           mkdir -p "$RUNNER_TEMP/Payload"
           ditto "$bundle" "$RUNNER_TEMP/Payload/Runner.app"
