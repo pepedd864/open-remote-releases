@@ -39,6 +39,12 @@ git push origin refs/tags/v0.3.3
 | 离线签名准备 | 勾选 `verify_only` 和 `local_signing` | 保存 `offline-*` 产物，不能交给发布工作流。仅重试通用 Mac 包时另选 `macos_intel_retry` |
 | 正式打包 | 取消 `verify_only`，其余选项保持关闭 | 保存 `open-remote-*` 产物 14 天，不对外发布 |
 
+离线签名时，在本机运行下面的命令。它同时启动完整打包和 Intel 机器上的 Mac 打包，先完成的 Mac 包留用，另一个自动取消，避免 ARM 机器排队时卡住发布。产物核对 SHA-256 和源码提交后存入指定的新目录。
+
+```bash
+python3 -B scripts/package_offline.py v0.3.3 /path/to/new-folder
+```
+
 正式打包前核对源码、打包脚本、依赖和签名配置。记录成功的运行 ID，并检查安装、升级、签名和随包提供的 FFmpeg 对应源码。
 
 ## 4. 发布安装包
