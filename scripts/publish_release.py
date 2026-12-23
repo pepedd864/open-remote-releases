@@ -13,6 +13,8 @@ import sys
 from urllib.parse import urlencode
 from zipfile import ZipFile
 
+from release_source import SHA, TAG, resolve
+
 
 PACKAGES = {
     "windows-x64": ("open-remote-windows-x64.zip", "open-remote-windows-x64-setup.exe"),
@@ -42,26 +44,34 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def collect_packages(version):
+def check_apple_version(archive, path, source):
+    info = plistlib.loads(archive.read(path))
+    if (info.get("CFBundleShortVersionString") != source.app_version
+            or str(info.get("CFBundleVersion")) != source.build_number):
+        raise SystemExit(f"Apple app version or build number does not match {source.version}: {path}")
+
+
+def collect_packages(source):
     dist = Path("publish-dist")
     dist.mkdir()
-    sources = set()
+    markers = {"SOURCE_COMMIT.txt": source.commit, "SOURCE_TAG.txt": source.tag,
+               "SOURCE_VERSION.txt": source.version}
     for target, filenames in PACKAGES.items():
         matches = list(Path("artifacts").glob(f"open-remote-{target}-*"))
         if len(matches) != 1:
             raise SystemExit(f"Expected exactly one artifact for {target}")
         artifact = matches[0]
-        revision = (artifact / "SOURCE_COMMIT.txt").read_text().strip()
-        if not re.fullmatch("[0-9a-f]{40}", revision) or artifact.name != f"open-remote-{target}-{revision[:12]}":
-            raise SystemExit(f"Invalid source revision in {artifact.name}")
-        sources.add(revision)
+        if artifact.is_symlink() or artifact.name != f"open-remote-{target}-{source.commit[:12]}":
+            raise SystemExit(f"Artifact does not match the source tag: {artifact.name}")
+        for name, expected in markers.items():
+            marker = artifact / name
+            if not marker.is_file() or marker.is_symlink() or marker.read_text().strip() != expected:
+                raise SystemExit(f"{target}: {name} must match {source.tag} ({source.commit})")
         for filename in filenames:
             src = artifact / filename
             if not src.is_file() or src.is_symlink() or not src.stat().st_size:
                 raise SystemExit(f"Missing or empty release file: {filename}")
             shutil.copyfile(src, dist / filename)
-    if len(sources) != 1:
-        raise SystemExit("The packages come from different source revisions")
 
     with ZipFile(dist / "open-remote-windows-x64.zip") as archive:
         for path in ("OpenRemoteDesktopHelper.exe", "open-remote.exe", "ffmpeg/avcodec-62.dll",
@@ -77,17 +87,16 @@ def collect_packages(version):
                 raise SystemExit(f"Unexpected Android ABI: {path}")
     with ZipFile(dist / "open-remote-ios.ipa") as archive:
         archive.getinfo("Payload/Runner.app/Runner")
+        check_apple_version(archive, "Payload/Runner.app/Info.plist", source)
     with ZipFile(dist / "open-remote-ffmpeg-source.zip") as archive:
         archive.getinfo("COPYING.LGPLv2.1")
         archive.getinfo("scripts/windows-ffmpeg.patch")
         if not any(re.fullmatch(r"ffmpeg-[0-9.]+\.tar\.xz", f) for f in archive.namelist()):
             raise SystemExit("Missing FFmpeg source tarball")
     with ZipFile(dist / MAC_PACKAGE) as archive:
-        info = plistlib.loads(archive.read("OpenRemote.app/Contents/Info.plist"))
-    if info["CFBundleShortVersionString"] != version:
-        raise SystemExit("The release version must match the macOS app version")
+        check_apple_version(archive, "OpenRemote.app/Contents/Info.plist", source)
 
-    (dist / "SOURCE_COMMIT.txt").write_text(sources.pop() + "\n")
+    (dist / "SOURCE_COMMIT.txt").write_text(source.commit + "\n")
     sums = "".join(f"{digest(file)}  {file.name}\n" for file in sorted(dist.iterdir()))
     (dist / "SHA256SUMS.txt").write_text(sums)
     return sorted(dist.iterdir())
@@ -195,18 +204,36 @@ def sync_update_feed():
     save_update_feed([entries[key] for key in sorted(entries, reverse=True)])
 
 
+def check_release_tag(tag, package_commit):
+    # GitHub ignores target_commitish if the release repository tag already exists.
+    ref = f"refs/tags/{tag}"
+    peeled = ref + "^{}"
+    lines = subprocess.check_output(["git", "ls-remote", "--tags", "origin", ref, peeled], text=True)
+    refs = {name: sha for sha, name in (line.split() for line in lines.splitlines())}
+    if refs and refs.get(peeled, refs.get(ref)) != package_commit:
+        raise SystemExit("The release tag already points to a different packaging commit")
+
+
 def main():
     version = os.environ["RELEASE_VERSION"]
+    if os.environ["RELEASE_PREVIEW"] not in ("true", "false"):
+        raise SystemExit("Select a release channel")
     preview = os.environ["RELEASE_PREVIEW"] == "true"
-    if not re.fullmatch(VERSION, version):
-        raise SystemExit("Use a numeric version such as 0.1.0")
-    if CASK.exists():
+    tag = "v" + version
+    match = TAG.fullmatch(tag)
+    if not match or preview != (version != match[1]):
+        raise SystemExit("Use preview only for X.Y.Z-beta.N or X.Y.Z-rc.N. Stable releases use X.Y.Z.")
+    package_commit = os.environ["PACKAGE_COMMIT"]
+    if not SHA.fullmatch(package_commit):
+        raise SystemExit("Expected the release repository commit used for packaging")
+    source = resolve("source", tag=tag)
+    if not preview and CASK.exists():
         prior = re.search(r'^  version "([0-9.]+)"$', CASK.read_text(), re.MULTILINE)
         if prior and tuple(map(int, version.split("."))) < tuple(map(int, prior[1].split("."))):
             raise SystemExit("The cask already points to a newer version")
 
-    files = collect_packages(version)
-    tag = "v" + version
+    files = collect_packages(source)
+    check_release_tag(tag, package_commit)
     draft_id = os.environ.get("RELEASE_DRAFT_ID", "")
     if draft_id and not re.fullmatch(r"[0-9]+", draft_id):
         raise SystemExit("The draft release ID must be numeric")
@@ -217,6 +244,7 @@ def main():
             body = "从下方下载适合你设备的安装包。安装和使用方法见仓库首页。"
         status = json.loads(gh("api", f"repos/{REPO}/releases", "--method", "POST",
                               "-f", f"tag_name={tag}", "-f", f"name={tag}",
+                              "-f", f"target_commitish={package_commit}",
                               "-f", f"body={body}", "-F", "draft=true", capture=True))
         print(f"Draft release ID: {status['id']}", flush=True)
     if status["tag_name"] != tag:
@@ -236,11 +264,18 @@ def main():
     if any(assets.get(file.name, {}).get("digest") != "sha256:" + digest(file) for file in files):
         raise SystemExit("GitHub asset checksums do not match the package run")
     if status["draft"]:
+        body = (status.get("body") or "").strip()
+        attribution = f"[对应源码 {tag}]({source.url}) · `{source.commit}`"
+        if attribution not in body:
+            body = f"{body}\n\n{attribution}".strip()
         status = json.loads(gh("api", f"repos/{REPO}/releases/{status['id']}", "--method", "PATCH",
+                               "-f", f"target_commitish={package_commit}", "-f", f"body={body}",
                                "-F", "draft=false", "-F", f"prerelease={str(preview).lower()}",
                                "-f", f"make_latest={str(not preview).lower()}", capture=True))
-    write_cask(version, assets[MAC_PACKAGE])
-    write_update_feed(status, assets)
+    # Installed clients recognize only numeric tags. Previews are GitHub downloads.
+    if not preview:
+        write_cask(version, assets[MAC_PACKAGE])
+        write_update_feed(status, assets)
 
 
 if __name__ == "__main__":
