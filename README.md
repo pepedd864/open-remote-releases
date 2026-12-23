@@ -148,6 +148,10 @@ IPA 没有签名，需要用 Sideloadly、AltStore 这类工具，以自己的 A
 [srv-amd64]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-server-linux-amd64.tar.gz
 [srv-arm64]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-server-linux-arm64.tar.gz
 
+## 查找对应源码
+
+从 v0.3.1 起，在[源码仓库的标签页](https://github.com/pepedd864/open-remote/tags)选择与安装包相同的版本号，即可查看或下载应用源码。发布附件中的 `SOURCE_COMMIT.txt` 记录完整源码提交号。GitHub 在本仓库的 Release 底部自动生成的 `Source code` 压缩包只包含发布仓库的文件。
+
 ## 校验下载文件
 
 每个版本都附带 [SHA256SUMS.txt](https://github.com/pepedd864/open-remote-releases/releases/latest/download/SHA256SUMS.txt)。在 Mac 或 Linux 的下载目录运行 `shasum -a 256 文件名`，和里面的值对比即可。
