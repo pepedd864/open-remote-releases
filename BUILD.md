@@ -1,10 +1,54 @@
 # 构建和发布 OpenRemote
 
-在发布仓库的 Actions 里选择 **Package OpenRemote**，从 master 运行。工作流只接受源码仓库 `pepedd864/open-remote` 的 master 或其历史提交。留空时取当前 master。正式打包前请核对源码版本标签并填写它对应的完整 40 位提交号。每个任务使用同一提交，避免构建期间分支更新导致版本不一致。
+源码在 [open-remote](https://github.com/pepedd864/open-remote)，打包和发布在 [open-remote-releases](https://github.com/pepedd864/open-remote-releases)。两个工作流都从发布仓库的 `master` 手动运行。推送源码标签不会自动签名或发布。
 
-- 默认勾选 `verify_only`。验证 Windows、macOS、Linux、Android、iOS、Web 和服务器。Android 使用临时测试签名，macOS 不使用正式证书。只暂存跨任务使用的 FFmpeg SDK 一天，不保存应用安装包。试构建不能用于发布。
-- 正式打包时取消勾选。先在受信任的构建环境配置签名，核对源码、构建脚本和依赖后再运行。打包成功仅保存 Actions 构建产物。
-- 核验安装、升级、签名、对应源码和 FFmpeg 源码包后，单独运行 **Publish OpenRemote packages**。填写应用版本及正式打包的 run ID，检查是否为预发布。发布步骤核对产物、源码提交及版本，并生成 SHA256SUMS.txt。
+## 1. 确定源码版本
+
+1. 在源码仓库更新 `apps/openremote/pubspec.yaml`，例如 `0.3.3+119`。每次分发新构建都递增构建号，包括预发布。
+2. 等待目标提交合入公开的 `master` 并通过源码 CI。运行 [Package OpenRemote](https://github.com/pepedd864/open-remote-releases/actions/workflows/package.yml)，保留 `verify_only`，在 `source_commit` 填入该提交的 40 位 SHA。日常试构建也可以留空，使用运行时的公开 `master`。不要同时填写 `source_tag` 和 `source_commit`。
+3. 确认 Windows、macOS、Linux、Android、iOS、Web 和服务器试构建通过。此模式使用 Android 临时测试签名，macOS 不使用正式证书。仅暂存跨任务使用的 FFmpeg SDK 一天，不保留安装包。
+
+## 2. 在源码仓库创建附注标签
+
+在 **open-remote** 工作目录执行以下命令。以下以稳定版 `v0.3.3` 为例，将 `sha` 换成上一步验证过的公开源码提交号。
+
+```bash
+git fetch origin master --tags
+sha='<40 位源码提交号>'
+git merge-base --is-ancestor "$sha" origin/master &&
+  git show "$sha:apps/openremote/pubspec.yaml" | grep '^version:'
+```
+
+核对版本和构建号后，只推送这一枚标签。
+
+```bash
+git tag -a v0.3.3 "$sha" -m "OpenRemote v0.3.3"
+git push origin refs/tags/v0.3.3
+```
+
+两个仓库均保护 `v*` 标签，禁止移动和删除。若代码需要修复，另发新版本。预发布可使用 `v0.4.0-beta.1` 或 `v0.4.0-rc.1`，应用内仍使用数字版本，例如 `0.4.0+120`。
+
+## 3. 从源码标签打包
+
+在 **Package OpenRemote** 的 `source_tag` 填写完整标签（含 `v`），留空 `source_commit`。流程验证附注标签、公开主线归属、应用版本和该提交的主线 CI。各平台使用同一份完整提交号。下载 Flutter 依赖时严格遵守锁文件，每次限时 5 分钟，失败后重试一次。
+
+| 目的 | 选项 | 输出 |
+| --- | --- | --- |
+| 仅检查标签和脚本 | 勾选 `verify_only` 和 `check_only` | 不编译、不签名 |
+| 试构建 | 仅勾选 `verify_only` | 校验所有平台 |
+| 离线签名准备 | 勾选 `verify_only` 和 `local_signing` | 保存 `offline-*` 产物，不能交给发布工作流。仅重试通用 Mac 包时另选 `macos_intel_retry` |
+| 正式打包 | 取消 `verify_only`，其余选项保持关闭 | 保存 `open-remote-*` 产物 14 天，不对外发布 |
+
+正式打包前核对源码、打包脚本、依赖和签名配置。记录成功的运行 ID，并检查安装、升级、签名和随包提供的 FFmpeg 对应源码。
+
+## 4. 发布安装包
+
+运行 [Publish OpenRemote packages](https://github.com/pepedd864/open-remote-releases/actions/workflows/publish.yml)。`version` 填去掉 `v` 的版本号，`run_id` 填正式打包的运行 ID，`release_notes` 填更新说明。恢复同一版本的草稿时，额外填写 `draft_id`。
+
+- 稳定版填写 `0.3.3` 这样的版本号，**取消勾选** `preview`。发布后更新 Homebrew 和应用更新列表。
+- 预发布填写 `0.4.0-beta.1` 或 `0.4.0-rc.1`，**勾选** `preview`。请在 GitHub 手动下载。当前客户端只识别数字版本，打包选项 `preview_updates` 不控制 GitHub 的发布渠道。
+
+发布时会重新解析源码标签，逐组核对产物的标签、完整提交号和应用版本，核对上传后的 SHA-256，再公开草稿。发布说明中附源码链接，附件中的 `SOURCE_COMMIT.txt` 指向公开源码提交。发布仓库的同名标签指向打包脚本提交，两者的 SHA 可以不同。
 
 ## 签名配置
 
@@ -13,7 +57,7 @@
 - Android 使用 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEY_ALIAS`、`ANDROID_STORE_PASSWORD` 和 `ANDROID_KEY_PASSWORD`。签名后核对证书指纹，确保和已安装的正式版一致。
 - macOS 使用 `MACOS_CERT_P12_BASE64`、`MACOS_CERT_PASSWORD` 和 `MACOS_CERT_SHA1`。使用与已安装应用一致的签名身份和指定要求。iOS 提供未签名 IPA。
 
-本地可运行 `python3 -B scripts/test_publish_release.py` 验证产物收集逻辑，无需访问 GitHub 或使用签名材料。
+本地可运行 `python3 -B -m unittest discover -s scripts` 验证标签解析和发布逻辑，无需访问 GitHub 或使用签名材料。
 
 ### Windows 安装程序中文翻译
 

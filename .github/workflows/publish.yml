@@ -5,15 +5,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Application version in the packages, for example 0.1.0
+        description: Source tag without v, e.g. 0.3.3 or 0.4.0-rc.1
         required: true
         type: string
       run_id:
-        description: Successful Package OpenRemote run ID
+        description: Successful signed Package OpenRemote run ID
         required: true
         type: string
       preview:
-        description: Publish as a prerelease
+        description: Required for beta and rc tags. Uncheck for stable versions.
         default: true
         type: boolean
       draft_id:
@@ -45,13 +45,28 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Test package checks
-        run: python3 -B scripts/test_publish_release.py
+        run: python3 -B -m unittest discover -s scripts
       - name: Verify package run
         run: |
           [[ "$GITHUB_REF" == refs/heads/master ]]
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
-            jq -e '.head_branch == "master" and .event == "workflow_dispatch" and .conclusion == "success" and .path == ".github/workflows/package.yml"'
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .head_branch == "master" and .head_repository.full_name == $repo and
+            .event == "workflow_dispatch" and .conclusion == "success" and
+            .path == ".github/workflows/package.yml"
+          ' <<< "$run"
+          revision=$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$run")
+          echo "PACKAGE_COMMIT=$revision" >> "$GITHUB_ENV"
+      - name: Fetch the current public source tags for verification
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: pepedd864/open-remote
+          ref: refs/heads/master
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+          path: source
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           github-token: ${{ github.token }}
@@ -64,6 +79,6 @@ jobs:
           git add Casks/open-remote.rb .github/update-feed.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
-              commit -m "Update the OpenRemote cask to $RELEASE_VERSION"
+              commit -m "chore(cask): update to $RELEASE_VERSION"
             git push origin HEAD:master
           fi

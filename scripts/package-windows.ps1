@@ -38,6 +38,11 @@ if ($version.ProductVersion -notmatch '^(\d+\.\d+\.\d+)(?:\+\d+)?$') {
 $appVersion = $Matches[1]
 $fileVersion = '{0}.{1}.{2}.{3}' -f $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart, $version.FilePrivatePart
 
+if ($env:SOURCE_VERSION -and ($appVersion -ne ($env:SOURCE_VERSION -split '[+]')[0] -or
+    $fileVersion -ne $env:SOURCE_VERSION.Replace('+', '.'))) {
+    throw "Windows product or file version does not match $env:SOURCE_VERSION"
+}
+
 $language = Join-Path $PSScriptRoot 'ChineseSimplified.isl'
 if ((Get-FileHash -LiteralPath $language -Algorithm SHA256).Hash -ne 'dceca9fea16ea057a64012ac8744a1eca7dc6ce3187d0c8991accbb539f2d4a0') {
     throw 'Unexpected Inno Setup Chinese translation. See BUILD.md.'

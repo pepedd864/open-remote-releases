@@ -9,6 +9,7 @@ import json
 from zipfile import ZipFile
 
 import publish_release as publish
+from release_source import Source
 
 
 class PackageTest(unittest.TestCase):
@@ -19,22 +20,31 @@ class PackageTest(unittest.TestCase):
         os.chdir(temp.name)
         self.files = {}
         revision = "a" * 40
+        self.source = Source(revision, "v1.0.0", "1.0.0+42")
         for target, names in publish.PACKAGES.items():
             artifact = Path("artifacts", f"open-remote-{target}-{revision[:12]}")
             artifact.mkdir(parents=True)
             (artifact / "SOURCE_COMMIT.txt").write_text(revision + "\n")
+            (artifact / "SOURCE_VERSION.txt").write_text(self.source.version + "\n")
+            (artifact / "SOURCE_TAG.txt").write_text(self.source.tag + "\n")
             for name in names:
                 self.files[name] = artifact / name
                 (artifact / name).write_bytes(b"fixture")
-        with ZipFile(self.files[publish.MAC_PACKAGE], "w") as z:
-            z.writestr("OpenRemote.app/Contents/Info.plist",
-                       plistlib.dumps({"CFBundleShortVersionString": "1.0.0"}))
+        self.apple_packages()
         self.archive("open-remote-windows-x64.zip", "OpenRemoteDesktopHelper.exe", "open-remote.exe",
                      "ffmpeg/avcodec-62.dll", "ffmpeg/avutil-60.dll", "ffmpeg/licenses/COPYING.LGPLv2.1")
-        self.archive("open-remote-ios.ipa", "Payload/Runner.app/Runner")
         self.archive("open-remote-android.apk", "lib/arm64-v8a/libopenremote_viewer_core.so")
         self.archive("open-remote-ffmpeg-source.zip", "COPYING.LGPLv2.1", "ffmpeg-8.1.4.tar.xz",
                      "scripts/windows-ffmpeg.patch")
+
+    def apple_packages(self, mac_build="42", ios_version="1.0.0"):
+        with ZipFile(self.files[publish.MAC_PACKAGE], "w") as z:
+            z.writestr("OpenRemote.app/Contents/Info.plist",
+                       plistlib.dumps({"CFBundleShortVersionString": "1.0.0", "CFBundleVersion": mac_build}))
+        with ZipFile(self.files["open-remote-ios.ipa"], "w") as z:
+            z.writestr("Payload/Runner.app/Runner", b"fixture")
+            z.writestr("Payload/Runner.app/Info.plist",
+                       plistlib.dumps({"CFBundleShortVersionString": ios_version, "CFBundleVersion": "42"}))
 
     def archive(self, name, *members):
         with ZipFile(self.files[name], "w") as z:
@@ -47,7 +57,7 @@ class PackageTest(unittest.TestCase):
     def test_mismatched_android_alias(self):
         self.files["open-remote-android-preview.apk"].write_bytes(b"different")
         with self.assertRaisesRegex(SystemExit, "Android packages differ"):
-            publish.collect_packages("1.0.0")
+            publish.collect_packages(self.source)
 
     def test_android_feed(self):
         old, new = "open-remote-android-preview.apk", "open-remote-android.apk"
@@ -62,7 +72,7 @@ class PackageTest(unittest.TestCase):
             self.assertEqual([e["tag_name"] for e in entries], [f"v1.0.{i}" for i in expected])
 
     def test_complete_release(self):
-        files = publish.collect_packages("1.0.0")
+        files = publish.collect_packages(self.source)
         self.assertEqual({p.name for p in files}, set(self.files) | {"SHA256SUMS.txt", "SOURCE_COMMIT.txt"})
         self.assertTrue({"open-remote-windows-x64-setup.exe", "open-remote-linux-x64.deb",
                          "open-remote-macos-arm64.dmg"}.issubset(self.files))
@@ -73,28 +83,122 @@ class PackageTest(unittest.TestCase):
     def test_missing_ffmpeg_source(self):
         self.files["open-remote-ffmpeg-source.zip"].unlink()
         with self.assertRaisesRegex(SystemExit, "ffmpeg-source"):
-            publish.collect_packages("1.0.0")
+            publish.collect_packages(self.source)
 
     def test_mixed_revisions(self):
         self.files[publish.MAC_PACKAGE].with_name("SOURCE_COMMIT.txt").write_text("a" * 12 + "b" * 28)
-        with self.assertRaisesRegex(SystemExit, "different source"):
-            publish.collect_packages("1.0.0")
+        with self.assertRaisesRegex(SystemExit, "SOURCE_COMMIT"):
+            publish.collect_packages(self.source)
+
+    def test_reject_matching_packages_from_another_commit(self):
+        for marker in Path("artifacts").glob("*/SOURCE_COMMIT.txt"):
+            marker.write_text("a" * 12 + "b" * 28)
+        with self.assertRaisesRegex(SystemExit, "SOURCE_COMMIT"):
+            publish.collect_packages(self.source)
+
+    def test_missing_tag(self):
+        self.files[publish.MAC_PACKAGE].with_name("SOURCE_TAG.txt").unlink()
+        with self.assertRaisesRegex(SystemExit, "SOURCE_TAG"):
+            publish.collect_packages(self.source)
+
+    def test_rc_cannot_be_promoted_as_stable(self):
+        self.files[publish.MAC_PACKAGE].with_name("SOURCE_TAG.txt").write_text("v1.0.0-rc.1")
+        with self.assertRaisesRegex(SystemExit, "SOURCE_TAG"):
+            publish.collect_packages(self.source)
+
+    def test_wrong_build_number(self):
+        self.files["open-remote-android.apk"].with_name("SOURCE_VERSION.txt").write_text("1.0.0+41")
+        with self.assertRaisesRegex(SystemExit, "SOURCE_VERSION"):
+            publish.collect_packages(self.source)
+
+    def test_offline_build(self):
+        folder = self.files[publish.MAC_PACKAGE].parent
+        folder.rename(folder.with_name(folder.name.replace("open-remote-", "offline-")))
+        with self.assertRaisesRegex(SystemExit, "exactly one artifact"):
+            publish.collect_packages(self.source)
+
+    def test_wrong_mac_build(self):
+        self.apple_packages(mac_build="41")
+        with self.assertRaisesRegex(SystemExit, "OpenRemote.app"):
+            publish.collect_packages(self.source)
+
+    def test_wrong_ios_version(self):
+        self.apple_packages(ios_version="1.1.0")
+        with self.assertRaisesRegex(SystemExit, "Runner.app"):
+            publish.collect_packages(self.source)
 
     def test_missing_android_core(self):
         self.archive("open-remote-android.apk", "lib/arm64-v8a/libapp.so")
         with self.assertRaisesRegex(KeyError, "libopenremote_viewer_core"):
-            publish.collect_packages("1.0.0")
+            publish.collect_packages(self.source)
 
     def test_unexpected_android_dependency(self):
         self.archive("open-remote-android.apk", "lib/arm64-v8a/libopenremote_viewer_core.so",
                      "lib/x86_64/libother.so")
         with self.assertRaisesRegex(SystemExit, "Unexpected Android ABI"):
-            publish.collect_packages("1.0.0")
+            publish.collect_packages(self.source)
 
     def test_missing_windows_helper(self):
         self.archive("open-remote-windows-x64.zip", "OpenRemote.exe")
         with self.assertRaisesRegex(KeyError, "OpenRemoteDesktopHelper.exe"):
-            publish.collect_packages("1.0.0")
+            publish.collect_packages(self.source)
+
+
+    def test_release_tag_cannot_be_reused_for_another_build(self):
+        ref = "refs/tags/v1.0.0"
+        commit = "f" * 40
+        with patch.object(publish.subprocess, "check_output") as query:
+            for records in ("", f"{commit}\t{ref}\n", f"{'1' * 40}\t{ref}\n{commit}\t{ref}^{{}}\n"):
+                query.return_value = records
+                publish.check_release_tag("v1.0.0", commit)
+            query.return_value = f"{'2' * 40}\t{ref}\n"
+            with self.assertRaisesRegex(SystemExit, "packaging commit"):
+                publish.check_release_tag("v1.0.0", commit)
+
+    def test_wrong_channel(self):
+        for version, preview in [("1.0.0", "true"), ("1.0.0-beta.1", "false"), ("v1.0.0", "false")]:
+            with patch.dict(os.environ, RELEASE_VERSION=version, RELEASE_PREVIEW=preview):
+                with self.assertRaisesRegex(SystemExit, "preview"):
+                    publish.main()
+
+    def simulate_publish(self, tag, preview):
+        source = Source(self.source.commit, tag, self.source.version)
+        for marker in Path("artifacts").glob("*/SOURCE_TAG.txt"):
+            marker.write_text(tag)
+        package_commit = "f" * 40
+        draft = dict(tag_name=tag, draft=True, id=5, assets=[], body="Release notes")
+        published = dict(tag_name=tag, draft=False, prerelease=preview)
+        with (
+            patch.dict(os.environ, RELEASE_VERSION=tag[1:], RELEASE_PREVIEW=str(preview).lower(),
+                       PACKAGE_COMMIT=package_commit, RELEASE_DRAFT_ID="", RELEASE_NOTES=draft["body"]),
+            patch.object(publish, "resolve", return_value=source) as resolve,
+            patch.object(publish, "check_release_tag") as check,
+            patch.object(publish, "find_release", return_value=None),
+            patch.object(publish, "gh", side_effect=[json.dumps(draft), json.dumps(published)]) as api,
+            patch.object(publish, "upload_asset", side_effect=lambda _, f: {"digest": "sha256:" + publish.digest(f)}),
+            patch.object(publish, "write_cask") as cask,
+            patch.object(publish, "write_update_feed") as feed,
+        ):
+            publish.main()
+        resolve.assert_called_once_with("source", tag=tag)
+        check.assert_called_once_with(tag, package_commit)
+        create, promote = api.call_args_list
+        for call in (create, promote):
+            self.assertIn(f"target_commitish={package_commit}", call.args)
+        body = next(arg for arg in promote.args if arg.startswith("body="))
+        self.assertIn(draft["body"], body)
+        self.assertIn(source.url, body)
+        self.assertIn(source.commit, body)
+        self.assertIn(f"make_latest={str(not preview).lower()}", promote.args)
+        self.assertIn(f"prerelease={str(preview).lower()}", promote.args)
+        self.assertEqual(cask.call_count, int(not preview))
+        self.assertEqual(feed.call_count, int(not preview))
+
+    def test_stable_release(self):
+        self.simulate_publish("v1.0.0", False)
+
+    def test_preview_keeps_stable_feed_and_cask(self):
+        self.simulate_publish("v1.0.0-beta.1", True)
 
 
 if __name__ == "__main__":
