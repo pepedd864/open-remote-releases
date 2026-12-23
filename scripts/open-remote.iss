@@ -28,17 +28,7 @@ RestartApplications=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "chinesesimp"; MessagesFile: "compiler:Default.isl"
-
-[LangOptions]
-chinesesimp.LanguageName=简体中文
-chinesesimp.LanguageID=$0804
-
-[Messages]
-chinesesimp.WizardSelectTasks=选择附加任务
-chinesesimp.SelectTasksDesc=选择安装时要执行的附加任务。
-chinesesimp.SelectTasksLabel2=请选择附加任务，然后点击「下一步」。
-chinesesimp.LaunchProgram=启动 %1
+Name: "chinesesimp"; MessagesFile: "ChineseSimplified.isl"
 
 [CustomMessages]
 english.Helper=Install the system helper (recommended)

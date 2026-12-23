@@ -1,5 +1,6 @@
 """Offline checks for the installer contract. ISCC and SCM still need Windows."""
 from pathlib import Path
+import hashlib
 import re
 import unittest
 
@@ -19,6 +20,15 @@ class WindowsSetup(unittest.TestCase):
         self.assertIn("runasoriginaluser", SECTIONS["Run"])
         self.assertIn("service launch", SECTIONS["Run"])
         self.assertNotRegex(SCRIPT.lower(), "vdd-|microphone-|appdata|uninstalldelete")
+
+    def test_vendored_translation(self):
+        script = Path(__file__).parent
+        contents = (script / "ChineseSimplified.isl").read_bytes()
+        self.assertEqual(hashlib.sha256(contents).hexdigest(),
+                         "dceca9fea16ea057a64012ac8744a1eca7dc6ce3187d0c8991accbb539f2d4a0")
+        self.assertIn('Name: "chinesesimp"; MessagesFile: "ChineseSimplified.isl"', SECTIONS["Languages"])
+        self.assertIn("LanguageID=$0804", contents.decode("utf-8-sig"))
+        self.assertIn(hashlib.sha256(contents).hexdigest(), (script / "package-windows.ps1").read_text())
 
     def test_choice(self):
         task = SECTIONS["Tasks"].strip()

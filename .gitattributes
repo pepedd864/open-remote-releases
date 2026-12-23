@@ -1,0 +1,2 @@
+scripts/ChineseSimplified.isl -text -diff
+scripts/inno-license.txt -text -diff

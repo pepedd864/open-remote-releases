@@ -14,3 +14,7 @@
 - macOS 使用 `MACOS_CERT_P12_BASE64`、`MACOS_CERT_PASSWORD` 和 `MACOS_CERT_SHA1`。使用与已安装应用一致的签名身份和指定要求。iOS 提供未签名 IPA。
 
 本地可运行 `python3 -B scripts/test_publish_release.py` 验证产物收集逻辑，无需访问 GitHub 或使用签名材料。
+
+### Windows 安装程序中文翻译
+
+随仓库保存的 [ChineseSimplified.isl](scripts/ChineseSimplified.isl) 取自 [Inno Setup 6.4.3 官方仓库中的社区翻译](https://github.com/jrsoftware/issrc/blob/9254dce05d45fd804f64bc802d6353cd9d44755c/Files/Languages/Unofficial/ChineseSimplified.isl)，由 Zhenghan Yang 维护。固定提交为 `9254dce05d45fd804f64bc802d6353cd9d44755c`，原文件 SHA-256 为 `dceca9fea16ea057a64012ac8744a1eca7dc6ce3187d0c8991accbb539f2d4a0`。原样保留文件头和同提交的 [Inno Setup License](scripts/inno-license.txt)。打包从本地读取并校验语言文件。完全离线编译请通过 `-InnoSetupInstaller` 传入对应的 6.4.3 安装包。
