@@ -15,6 +15,7 @@ $required = @(
     'open-remote.exe',
     'OpenRemoteDesktopHelper.exe',
     'flutter_windows.dll',
+    'openremote_native_plugin.dll',
     'webview_windows_plugin.dll',
     'ffmpeg\avcodec-62.dll',
     'ffmpeg\avutil-60.dll',
