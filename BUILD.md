@@ -30,7 +30,7 @@ git push origin refs/tags/v0.3.3
 
 ## 3. 从源码标签打包
 
-在 **Package OpenRemote** 的 `source_tag` 填写完整标签（含 `v`），留空 `source_commit`。流程验证附注标签、公开主线归属、应用版本和该提交的主线 CI。各平台使用同一份完整提交号。
+在 **Package OpenRemote** 的 `source_tag` 填写完整标签（含 `v`），留空 `source_commit`。流程验证附注标签、公开主线归属、应用版本和该提交的主线 CI。各平台使用同一份完整提交号。下载 Flutter 依赖时严格遵守锁文件，每次限时 5 分钟，失败后重试一次。
 
 | 目的 | 选项 | 输出 |
 | --- | --- | --- |

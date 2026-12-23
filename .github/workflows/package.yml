@@ -213,8 +213,21 @@ jobs:
             export -f shasum
           fi
           bash scripts/fetch-fonts.sh
-          cd apps/openremote
-          flutter pub get --enforce-lockfile
+
+      - name: Fetch locked Flutter dependencies
+        id: pub_get
+        working-directory: source/apps/openremote
+        shell: bash
+        timeout-minutes: 5
+        continue-on-error: true
+        run: flutter pub get --enforce-lockfile
+
+      - name: Retry locked Flutter dependencies
+        if: steps.pub_get.outcome == 'failure'
+        working-directory: source/apps/openremote
+        shell: bash
+        timeout-minutes: 5
+        run: flutter pub get --enforce-lockfile
 
       - name: Build Web and Linux server
         if: matrix.target == 'web-and-linux-server'
