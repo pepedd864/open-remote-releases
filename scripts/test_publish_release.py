@@ -75,6 +75,15 @@ class PackageTest(unittest.TestCase):
             self.assertEqual([e["tag_name"] for e in entries], [f"v1.0.{i}" for i in expected])
 
     @unittest.skipUnless(shutil.which("openssl"), "needs openssl")
+    def test_mirror_links_stay_out_of_the_feed(self):
+        body = publish.add_mirror_links("更新内容", "v1.2.3")
+        self.assertIn("/-/releases/download/v1.2.3/open-remote-android.apk", body)
+        self.assertEqual(publish.add_mirror_links(body, "v1.2.3"), body)
+        release = {"tag_name": "v1.2.3", "prerelease": False, "body": body.replace("\n", "\r\n")}
+        self.assertEqual(publish.feed_entry(release, [])["body"], "更新内容")
+        packaged = {name for names in publish.PACKAGES.values() for name in names}
+        self.assertLessEqual({name for _, name in publish.MIRROR_DOWNLOADS}, packaged)
+
     def test_signed_feed(self):
         publish.UPDATE_FEED.parent.mkdir()
         release = dict(tag_name="v1.0.0", draft=False, prerelease=False,

@@ -34,7 +34,7 @@ PACKAGES = {
 MAC_PACKAGE = PACKAGES["macos-arm64"][0]
 CASK = Path("Casks/open-remote.rb")
 UPDATE_FEED = Path(".github/update-feed.json")
-# Apps from 0.3.4 on read this one. The plain feed stays for older ones.
+# Apps from 0.4.0 on read this one. The plain feed stays for older ones.
 SIGNED_FEED = Path(".github/update-feed.signed.json")
 REPO = "pepedd864/open-remote-releases"
 CNB_REPO = "openremote-app/open-remote-release"
@@ -43,6 +43,15 @@ DOWNLOAD_SOURCES = [
     f"https://cnb.cool/{CNB_REPO}/-/releases/download/{{tag}}/{{asset}}",
     f"https://github.com/{REPO}/releases/download/{{tag}}/{{asset}}",
 ]
+MIRROR_DOWNLOADS = (
+    ("Windows 安装程序", "open-remote-windows-x64-setup.exe"),
+    ("Windows 免安装", "open-remote-windows-x64.zip"),
+    ("Mac", "open-remote-macos-arm64.dmg"),
+    ("Linux", "open-remote-linux-x64.deb"),
+    ("Android", "open-remote-android.apk"),
+    ("iOS（未签名）", "open-remote-ios.ipa"),
+)
+MIRROR_LINKS = re.compile(r"<!-- cnb -->.*?<!-- /cnb -->\s*", re.S)
 RELEASE_PAGES = [f"https://cnb.cool/{CNB_REPO}/-/releases/tag/{{tag}}"]
 VERSION = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
 
@@ -167,11 +176,21 @@ end
 ''')
 
 
+def add_mirror_links(body, tag):
+    """Direct CNB links for the release page. The feed drops them: the app
+    shows notes as plain text and picks a source by itself."""
+    if MIRROR_LINKS.search(body):
+        return body
+    links = " · ".join(f"[{label}](https://cnb.cool/{CNB_REPO}/-/releases/download/{tag}/{name})"
+                       for label, name in MIRROR_DOWNLOADS)
+    return f"<!-- cnb -->\n**国内下载（CNB）**：{links}\n<!-- /cnb -->\n\n{body}"
+
+
 def feed_entry(release, assets):
     return {
         "tag_name": release["tag_name"],
         "prerelease": release["prerelease"],
-        "body": release.get("body") or "",
+        "body": MIRROR_LINKS.sub("", release.get("body") or ""),
         "assets": [{"name": asset["name"], "sha256": (asset.get("digest") or "").removeprefix("sha256:")}
                    for asset in sorted(assets, key=lambda asset: asset["name"])],
     }
@@ -301,6 +320,8 @@ def main():
         attribution = f"[对应源码 {tag}]({source.url}) · `{source.commit}`"
         if attribution not in body:
             body = f"{body}\n\n{attribution}".strip()
+        if not preview:
+            body = add_mirror_links(body, tag)
         status = json.loads(gh("api", f"repos/{REPO}/releases/{status['id']}", "--method", "PATCH",
                                "-f", f"target_commitish={package_commit}", "-f", f"body={body}",
                                "-F", "draft=false", "-F", f"prerelease={str(preview).lower()}",
