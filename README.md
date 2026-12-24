@@ -15,7 +15,7 @@
 > [!WARNING]
 > **安全提示：远程控制权限等于把电脑交给对方，请先读完再使用。**
 >
-> - **只从官方渠道下载。** 安装包只在 [open-remote-releases](https://github.com/pepedd864/open-remote-releases/releases/latest) 发布。不要安装群文件、网盘或他人转发的安装包，它们可能被植入后门。
+> - **只从官方渠道下载。** 安装包只在 [open-remote-releases](https://github.com/pepedd864/open-remote-releases/releases/latest) 和官方国内镜像 [CNB](https://cnb.cool/openremote-app/open-remote-release/-/releases) 发布。不要安装群文件、网盘或他人转发的安装包，它们可能被植入后门。
 > - **自建服务必须使用 HTTPS。** HTTP 会明文传输密码和登录凭证，同一网络里的人可能截获并控制你的设备。HTTP 只用于本机调试，不要为了省事改掉客户端的限制。
 > - **不要使用陌生人提供的服务器。** 服务器管理员能看到账号、设备和连接记录，恶意服务器还可能冒充你的设备。
 > - **不要让陌生人远程控制。** 自称客服、警察或银行人员，要求你安装软件、提供验证码或确认配对的，都可能是诈骗。
@@ -26,7 +26,7 @@
 > [!WARNING]
 > **Security notice: remote access gives the other side control of your computer. Read this before you start.**
 >
-> - **Download only from the official source.** Installers are published only at [open-remote-releases](https://github.com/pepedd864/open-remote-releases/releases/latest). Do not install copies from chat groups, file-sharing sites or other people. They may contain a backdoor.
+> - **Download only from the official source.** Installers are published only at [open-remote-releases](https://github.com/pepedd864/open-remote-releases/releases/latest) and on our official [CNB mirror](https://cnb.cool/openremote-app/open-remote-release/-/releases). Do not install copies from chat groups, file-sharing sites or other people. They may contain a backdoor.
 > - **Always use HTTPS when self-hosting.** HTTP sends passwords and sign-in tokens in plain text. Anyone on the same network may capture them and take over your devices. Use HTTP only for local testing, and do not patch out the client's restriction.
 > - **Do not use a stranger's server.** Its administrator can see your account, devices and connection records. A malicious server may also impersonate your devices.
 > - **Never let a stranger control your device.** Anyone claiming to be support, the police or your bank who asks you to install software, share a code or approve a pairing may be a scammer.
@@ -37,14 +37,15 @@
 ## 能做什么
 
 - **远程桌面**：看画面、用键盘鼠标操作，支持多显示器和声音。
-- **手机、平板控制电脑**：触屏或鼠标指针两种操作方式，带虚拟按键。
+- **手机、平板控制电脑**：触屏或鼠标指针两种操作方式，带虚拟按键。手机连接手柄后，可以控制 Windows 电脑。
 - **文件传输和远程终端**：不用打开远程桌面也能单独使用。
 - **协助别人**：对方给你协助码，你就能连过去帮忙。
-- **优先直连**：两台设备能直接连上时，画面不经过服务器；连不上才走中继。
+- **局域网配对**：同一局域网或同一组网内的两台设备可以直接配对，不需要账号。
+- **优先直连**：两台设备能直接连上时，画面不经过服务器。连不上时，如果服务器提供中继，会自动改走中继。
 
 ## 下载
 
-点文件名直接下载最新版。
+点文件名直接下载最新版。国内访问 GitHub 较慢时，可以从 [CNB 镜像](https://cnb.cool/openremote-app/open-remote-release/-/releases) 下载，从 0.4.0 起提供。
 
 | 你的设备 | 下载 | 可以被控制 |
 | --- | --- | :---: |
@@ -109,22 +110,34 @@ IPA 没有签名，需要用 Sideloadly、AltStore 这类工具，以自己的 A
 
 ## 开始使用
 
-1. 两台设备都装好 OpenRemote，填写**同一个服务器地址**。
+**在同一个局域网里**，不需要账号：
+
+1. 两台设备都装好 OpenRemote，允许访问本地网络。
+2. 选择「局域网配对」，再选中要控制的电脑。
+3. 核对两端的六位数字，一致后分别确认。
+
+两台设备加入同一个组网时也可以这样配对。先在被控电脑上打开「本机配对码与地址」，切换到组网地址，再到另一台设备上选「输入被控端地址」填写，或用手机扫码。
+
+**不在同一个网络时**，需要登录：
+
+1. 两台设备使用**同一个服务器地址**。
 2. 登录**同一个账号**。手机已经登录的话，可以直接扫电脑上的二维码登录。
 3. 在设备列表里点要控制的电脑，发起远控。
+
+安装包已预填一个服务器地址。该服务器只提供登录和信令，不提供中继，两台设备能够直连时才能使用。需要中继时，请自己搭服务器。
 
 只想临时帮别人一次，不用登录同一个账号：让对方把协助码发给你，在「协助」里输入。
 
 ## 常见问题
 
 **连接失败或突然断开怎么办？**
-先看界面上显示的原因。0.2.5 起会说明是电脑端出错、对方结束，还是断网等，需要两端都更新到 0.2.5。
+先看界面上显示的原因和处理办法，并把两端更新到最新版。如果提示无法直连且服务器没有开启中转，请换个网络，或让两台设备连到同一个局域网或组网。
 
 **设备列表里看不到电脑？**
 检查两台设备的服务器地址和账号是否一样，以及那台电脑上的 OpenRemote 是否开着。
 
 **怎么反馈问题？**
-在应用设置里「导出诊断日志」，再到 [Issues](https://github.com/pepedd864/open-remote-releases/issues) 说明系统版本和操作步骤。Issues 是公开的，上传日志前请先确认里面没有你不想公开的内容。
+在应用设置里「导出诊断日志」，再从应用菜单或手机「我的」页打开「帮助与反馈」，说明系统版本和操作步骤。Issues 是公开的，上传日志前请先确认里面没有你不想公开的内容。
 
 ## 自己搭服务器
 
