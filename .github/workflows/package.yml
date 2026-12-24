@@ -216,7 +216,8 @@ jobs:
             shasum() { sha256sum "$3"; }
             export -f shasum
           fi
-          bash scripts/fetch-fonts.sh
+          # Newer sources keep their fonts in Git and no longer have this script.
+          if [[ -f scripts/fetch-fonts.sh ]]; then bash scripts/fetch-fonts.sh; fi
 
       - name: Fetch locked Flutter dependencies
         id: pub_get
