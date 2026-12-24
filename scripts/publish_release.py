@@ -37,9 +37,13 @@ UPDATE_FEED = Path(".github/update-feed.json")
 # Apps from 0.3.4 on read this one. The plain feed stays for older ones.
 SIGNED_FEED = Path(".github/update-feed.signed.json")
 REPO = "pepedd864/open-remote-releases"
+CNB_REPO = "openremote-app/open-remote"
 # In order of preference. Apps move on when one fails or is slow.
-DOWNLOAD_SOURCES = [f"https://github.com/{REPO}/releases/download/{{tag}}/{{asset}}"]
-RELEASE_PAGES = [f"https://github.com/{REPO}/releases/tag/{{tag}}"]
+DOWNLOAD_SOURCES = [
+    f"https://cnb.cool/{CNB_REPO}/-/releases/download/{{tag}}/{{asset}}",
+    f"https://github.com/{REPO}/releases/download/{{tag}}/{{asset}}",
+]
+RELEASE_PAGES = [f"https://cnb.cool/{CNB_REPO}/-/releases/tag/{{tag}}"]
 VERSION = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
 
 

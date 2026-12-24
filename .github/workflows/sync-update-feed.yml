@@ -15,7 +15,8 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-24.04
-    # Holds only the feed key. Limited to master, no approval per note edit.
+    # Holds only the feed key and the CNB token. Limited to master and v* tags
+    # (release events run on the tag), no approval per note edit.
     environment: update-feed
     timeout-minutes: 5
     env:
@@ -40,3 +41,23 @@ jobs:
               commit -m 'Sync notes from published OpenRemote releases'
             git push origin HEAD:master
           fi
+
+  mirror:
+    needs: sync
+    runs-on: ubuntu-24.04
+    environment: update-feed
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: master
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        run: |
+          if [ -z "$CNB_TOKEN" ] || [ ! -f .github/update-feed.signed.json ]; then
+            echo "::warning::CNB_TOKEN or the signed feed is missing. Nothing was mirrored."
+            exit 0
+          fi
+          python3 scripts/mirror_cnb.py
