@@ -37,9 +37,11 @@ git push origin refs/tags/v0.3.3
 | 仅检查标签和脚本 | 勾选 `verify_only` 和 `check_only` | 不编译、不签名 |
 | 试构建 | 仅勾选 `verify_only` | 校验所有平台 |
 | 离线签名准备 | 勾选 `verify_only` 和 `local_signing` | 保存 `offline-*` 产物，不能交给发布工作流。仅重试通用 Mac 包时另选 `macos_intel_retry` |
-| 正式打包 | 取消 `verify_only`，其余选项保持关闭 | 保存 `open-remote-*` 产物 14 天，不对外发布 |
+| 正式打包 | 取消 `verify_only`，其余选项保持关闭。ARM 机器排队时可勾选 `macos_intel` | 编译完成后等待批准签名，再保存 `open-remote-*` 产物 14 天，不对外发布 |
 
-离线签名时，在本机运行下面的命令。它同时启动完整打包和 Intel 机器上的 Mac 打包，先完成的 Mac 包留用，另一个自动取消，避免 ARM 机器排队时卡住发布。产物核对 SHA-256 和源码提交后存入指定的新目录。
+正式打包编译完成后，运行页面会显示 **Review deployments**。选择 `release-signing` 并批准，Android 和 macOS 随即签名。编译任务拿不到签名密钥，签名任务不运行源码。
+
+离线签名是备用方式，仅在 GitHub 无法签名时使用。在本机运行下面的命令。它同时启动完整打包和 Intel 机器上的 Mac 打包，先完成的 Mac 包留用，另一个自动取消，避免 ARM 机器排队时卡住发布。产物核对 SHA-256 和源码提交后存入指定的新目录。
 
 ```bash
 python3 -B scripts/package_offline.py v0.3.3 /path/to/new-folder
@@ -58,10 +60,10 @@ python3 -B scripts/package_offline.py v0.3.3 /path/to/new-folder
 
 ## 签名配置
 
-构建从公开源码仓库取代码，无需部署密钥。正式包使用以下 Actions secrets，勿将签名材料放入代码、日志和构建产物。
+构建从公开源码仓库取代码，无需部署密钥。签名材料存放在 `release-signing` 环境的 secrets 中。该环境仅允许 `master` 使用，每次都需要批准。勿将签名材料放入代码、日志和构建产物。
 
-- Android 使用 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEY_ALIAS`、`ANDROID_STORE_PASSWORD` 和 `ANDROID_KEY_PASSWORD`。签名后核对证书指纹，确保和已安装的正式版一致。
-- macOS 使用 `MACOS_CERT_P12_BASE64`、`MACOS_CERT_PASSWORD` 和 `MACOS_CERT_SHA1`。使用与已安装应用一致的签名身份和指定要求。iOS 提供未签名 IPA。
+- Android 使用 `ANDROID_RELEASE_P12_BASE64`（正式密钥，别名 `openremote`）、`ANDROID_RELEASE_PASSWORD` 和 `ANDROID_PREVIOUS_KEYSTORE_BASE64`（旧密钥）。Android 13 及以上使用正式密钥，更早的系统继续使用旧密钥，两把都不能丢。[android-lineage.bin](scripts/android-lineage.bin) 是两把密钥之间的轮换证明，只含公开证书。签名后核对两张证书的指纹和适用系统版本。
+- macOS 使用 `MACOS_CERT_P12_BASE64` 和 `MACOS_CERT_PASSWORD`。证书指纹固定在脚本中，与已安装的应用一致。iOS 提供未签名 IPA。
 
 本地可运行 `python3 -B -m unittest discover -s scripts` 验证标签解析和发布逻辑，无需访问 GitHub 或使用签名材料。
 

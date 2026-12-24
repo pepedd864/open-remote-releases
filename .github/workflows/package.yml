@@ -26,6 +26,10 @@ on:
         description: Save verification builds for offline signing only (not eligible for Publish)
         type: boolean
         default: false
+      macos_intel:
+        description: Build the Mac app on an Intel runner, for when ARM runners are queued
+        type: boolean
+        default: false
       preview_updates:
         description: Allow the packaged app to check for prerelease updates
         default: false
@@ -37,7 +41,7 @@ permissions:
 
 env:
   GOTOOLCHAIN: go1.26.12
-  APP_SERVER: ${{ inputs.local_signing && 'https://remote.healwrap.cn' || '' }}
+  APP_SERVER: ${{ (inputs.local_signing || !inputs.verify_only) && 'https://remote.healwrap.cn' || '' }}
   SOURCE_REPOSITORY: pepedd864/open-remote
   FLUTTER_VERSION: '3.50.1'
   UPDATE_PREVIEWS: ${{ inputs.preview_updates }}
@@ -56,7 +60,7 @@ jobs:
         [{"target":"web-and-linux-server","runner":"ubuntu-24.04"},
          {"target":"linux-x64","runner":"ubuntu-24.04"},
          {"target":"windows-x64","runner":"windows-2022"},
-         {"target":"macos-arm64","runner":"macos-15"},
+         {"target":"macos-arm64","runner":"${{ inputs.macos_intel && 'macos-26-intel' || 'macos-15' }}"},
          {"target":"android-preview","runner":"ubuntu-24.04"},
          {"target":"ios-unsigned-preview","runner":"macos-26-intel"}]
     steps:
@@ -312,16 +316,12 @@ jobs:
           plist=build/macos/Build/Products/Release/OpenRemote.app/Contents/Info.plist
           test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "${SOURCE_VERSION%+*}"
           test "$(plutil -extract CFBundleVersion raw "$plist")" = "${SOURCE_VERSION#*+}"
-      - name: Sign release builds with the existing macOS identity
+      - name: Hand the Mac app to the signing job
         if: matrix.target == 'macos-arm64' && !inputs.verify_only
-        env:
-          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
-          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-          MACOS_CERT_SHA1: ${{ secrets.MACOS_CERT_SHA1 }}
-        run: bash release/scripts/sign-macos-ci.sh source/apps/openremote/build/macos/Build/Products/Release/OpenRemote.app
+        run: tar -C source/apps/openremote/build/macos/Build/Products/Release -cf dist/unsigned.tar OpenRemote.app
 
       - name: Package macOS disk image and update archive
-        if: matrix.target == 'macos-arm64'
+        if: matrix.target == 'macos-arm64' && inputs.verify_only
         run: bash release/scripts/package-macos.sh source/apps/openremote/build/macos/Build/Products/Release/OpenRemote.app dist
 
       - name: Build Android APK
@@ -364,36 +364,15 @@ jobs:
           unzip -tq "$apk" lib/arm64-v8a/libopenremote_viewer_core.so
           unzip -Z1 "$apk" | awk '/^lib\// && !/^lib\/arm64-v8a\// {print; bad=1} END {exit bad}'
 
-      - name: Sign and verify the Android release certificate
+      - name: Hand the Android APK to the signing job
         if: matrix.target == 'android-preview' && !inputs.verify_only
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          : "${KEYSTORE:?Set ANDROID_KEYSTORE_BASE64}" "${KEY_ALIAS:?Set ANDROID_KEY_ALIAS}"
-          : "${STORE_PASSWORD:?Set ANDROID_STORE_PASSWORD}" "${KEY_PASSWORD:?Set ANDROID_KEY_PASSWORD}"
-          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          key="$RUNNER_TEMP/official.jks"
-          trap 'rm -f "$key"' EXIT
-          umask 077
-          printf '%s' "$KEYSTORE" | base64 -d > "$key"
-          apk=dist/open-remote-android.apk
-          "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --out "$apk" source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk
-          "$signer" verify --print-certs "$apk" > "$RUNNER_TEMP/apk-cert.txt"
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 0eba4031619fc869d28bb9a9586705776a5f53a4efc2c317014020fd72e14400' "$RUNNER_TEMP/apk-cert.txt"
-          rm -f "$apk.idsig"
+        run: cp source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk dist/unsigned.apk
 
       - name: Keep the Android download for clients through 0.3.0
-        if: matrix.target == 'android-preview'
+        if: matrix.target == 'android-preview' && inputs.verify_only
         run: |
-          if [[ "${{ inputs.verify_only }}" == true ]]; then
-            cp source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk dist/open-remote-android.apk
-          fi
+          cp source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk dist/open-remote-android.apk
           cp dist/open-remote-android.apk dist/open-remote-android-preview.apk
-          cmp dist/open-remote-android.apk dist/open-remote-android-preview.apk
 
       - name: Build unsigned iOS app
         if: matrix.target == 'ios-unsigned-preview'
@@ -416,7 +395,89 @@ jobs:
         if: ${{ !inputs.verify_only || inputs.local_signing }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ${{ inputs.local_signing && 'offline' || 'open-remote' }}-${{ matrix.target }}-${{ needs.source.outputs.short }}
+          # Publish only accepts open-remote-*, so an unsigned package cannot be released.
+          name: ${{ inputs.local_signing && 'offline' || contains('macos-arm64 android-preview', matrix.target) && 'unsigned' || 'open-remote' }}-${{ matrix.target }}-${{ needs.source.outputs.short }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: ${{ inputs.local_signing && 14 || contains('macos-arm64 android-preview', matrix.target) && 1 || 14 }}
+
+  # Signing keys exist only in the release-signing environment, which needs approval
+  # and accepts master only. These jobs never build or run code from the source tree.
+  sign-android:
+    name: Sign Android
+    needs: [source, package]
+    if: ${{ !inputs.verify_only }}
+    environment: release-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: unsigned-android-preview-${{ needs.source.outputs.short }}
+          path: dist
+      - name: Provide apksigner
+        run: |
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ||
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+      - name: Sign and verify both Android certificates
+        env:
+          ANDROID_RELEASE_P12_BASE64: ${{ secrets.ANDROID_RELEASE_P12_BASE64 }}
+          ANDROID_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
+          ANDROID_PREVIOUS_KEYSTORE_BASE64: ${{ secrets.ANDROID_PREVIOUS_KEYSTORE_BASE64 }}
+        run: |
+          bash scripts/sign-android-ci.sh dist/unsigned.apk dist/open-remote-android.apk
+          rm dist/unsigned.apk
+          # Clients through 0.3.0 only know the preview name.
+          cp dist/open-remote-android.apk dist/open-remote-android-preview.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: open-remote-android-preview-${{ needs.source.outputs.short }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  sign-macos:
+    name: Sign macOS
+    needs: [source, package]
+    if: ${{ !inputs.verify_only }}
+    environment: release-signing
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch the app entitlements only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ env.SOURCE_REPOSITORY }}
+          ref: ${{ needs.source.outputs.commit }}
+          sparse-checkout: apps/openremote/macos/Runner/Release.entitlements
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          path: source
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: unsigned-macos-arm64-${{ needs.source.outputs.short }}
+          path: dist
+      - name: Unpack the Mac app
+        run: |
+          mkdir unsigned
+          tar -C unsigned -xf dist/unsigned.tar
+          rm dist/unsigned.tar
+      - name: Sign with the existing macOS identity
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: bash scripts/sign-macos-ci.sh unsigned/OpenRemote.app
+      - name: Package macOS disk image and update archive
+        run: bash scripts/package-macos.sh unsigned/OpenRemote.app dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: open-remote-macos-arm64-${{ needs.source.outputs.short }}
           path: dist/
           if-no-files-found: error
           retention-days: 14

@@ -2,9 +2,8 @@
 # Only invoked for a manual release build. Never change the runner login keychain.
 set -euo pipefail
 : "${MACOS_CERT_P12_BASE64:?Missing macOS certificate}" "${MACOS_CERT_PASSWORD:?Missing P12 password}"
-cert=${MACOS_CERT_SHA1:?Missing expected signing certificate SHA-1}
-[[ "$cert" =~ ^[0-9a-fA-F]{40}$ ]]
-cert=$(printf %s "$cert" | tr A-F a-f)
+# Installed copies only accept updates from this certificate.
+cert=8cfd53326f8c85177b692f4ad44dccbe874e1729
 app=${1:?Missing application}
 bundle=org.openremote.app
 [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist") == "$bundle" ]]
