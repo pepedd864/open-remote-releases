@@ -82,3 +82,12 @@ jobs:
               commit -m "chore(cask): update to $RELEASE_VERSION"
             git push origin HEAD:master
           fi
+
+  # Releases created with GITHUB_TOKEN do not trigger the release event.
+  # Keep signing and mirroring in this run so failures can be retried separately.
+  sync:
+    needs: publish
+    if: ${{ !inputs.preview }}
+    uses: ./.github/workflows/sync-update-feed.yml
+    with:
+      published_tag: v${{ inputs.version }}

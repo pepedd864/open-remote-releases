@@ -74,6 +74,22 @@ class PackageTest(unittest.TestCase):
             entries = json.loads(publish.UPDATE_FEED.read_text())
             self.assertEqual([e["tag_name"] for e in entries], [f"v1.0.{i}" for i in expected])
 
+    def test_stable_publish_waits_for_the_exact_packages(self):
+        publish.UPDATE_FEED.parent.mkdir()
+        release = dict(tag_name="v1.0.1", draft=False, prerelease=False, body="original",
+                       assets=[{"name": publish.MAC_PACKAGE, "digest": "sha256:" + "a" * 64},
+                               {"name": "SHA256SUMS.txt", "digest": "sha256:" + "b" * 64}])
+        publish.save_update_feed([publish.feed_entry(release, release["assets"])])
+        expected = publish.UPDATE_FEED.read_bytes()
+        for stale in [dict(release, tag_name="v1.0.0"), dict(release, prerelease=True),
+                      dict(release, assets=release["assets"][:1])]:
+            with patch.object(publish, "list_releases", return_value=[stale]), self.assertRaisesRegex(SystemExit, "v1.0.1"):
+                publish.sync_update_feed("v1.0.1")
+            self.assertEqual(publish.UPDATE_FEED.read_bytes(), expected)
+        with patch.object(publish, "list_releases", return_value=[dict(release, body="edited")]):
+            publish.sync_update_feed("v1.0.1")
+        self.assertEqual(json.loads(publish.UPDATE_FEED.read_text())[0]["body"], "edited")
+
     @unittest.skipUnless(shutil.which("openssl"), "needs openssl")
     def test_mirror_links_stay_out_of_the_feed(self):
         body = publish.add_mirror_links("更新内容", "v1.2.3")

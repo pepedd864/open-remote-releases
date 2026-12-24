@@ -55,6 +55,24 @@ class MirrorTest(unittest.TestCase):
             cnb.mirror(self.entry)
         self.assertEqual(self.puts, [])
 
+    def test_feed_changes_only_after_successful_upload(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(cnb, "push_feed") as push, \
+                patch.object(cnb.publish, "SIGNED_FEED", Path(folder, "signed.json")), \
+                patch.object(cnb.publish, "UPDATE_FEED", Path(folder, "feed.json")):
+            signed = {"payload": json.dumps({"releases": [self.entry]})}
+            cnb.publish.SIGNED_FEED.write_text(json.dumps(signed))
+            cnb.publish.UPDATE_FEED.write_text("[]")
+            with self.assertRaisesRegex(SystemExit, "different releases"):
+                cnb.sync()
+            self.assertEqual(self.calls, [])
+            cnb.publish.UPDATE_FEED.write_text(json.dumps([self.entry]))
+            with patch.object(cnb, "put", side_effect=SystemExit("interrupted")), self.assertRaisesRegex(SystemExit, "interrupted"):
+                cnb.sync()
+            push.assert_not_called()
+            cnb.sync()
+            self.assertEqual(self.calls[-1], ("POST", "https://api.cnb.cool/verify"))
+            push.assert_called_once_with()
+
 
 class TokenTest(unittest.TestCase):
     def test_token_stays_with_the_api(self):

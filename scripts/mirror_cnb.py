@@ -49,7 +49,7 @@ def put(url, file):
 
 
 def push_feed(run=subprocess.check_call):
-    """Publish the signed feed. A new repository also needs this first commit."""
+    """Publish the signed feed to the dedicated mirror branch."""
     secret = base64.b64encode(f"cnb:{os.environ['CNB_TOKEN']}".encode()).decode()
     env = os.environ | {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://cnb.cool/.extraheader",
                         "GIT_CONFIG_VALUE_0": f"Authorization: Basic {secret}", "GIT_TERMINAL_PROMPT": "0"}
@@ -72,6 +72,7 @@ def find_or_create(entry):
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
+        error.close()
     return call("POST", API, {"tag_name": tag, "name": tag, "body": entry["body"], "target_commitish": "main",
                               "draft": False, "prerelease": entry["prerelease"],
                               "make_latest": str(not entry["prerelease"]).lower()})
@@ -112,7 +113,17 @@ def mirror(entry):
             print(f"Mirrored {entry['tag_name']} {name}", flush=True)
 
 
-if __name__ == "__main__":
-    push_feed()
-    for release in json.loads(publish.UPDATE_FEED.read_text()):
+def sync():
+    # Mirror exactly the release set the apps will read. An interrupted upload
+    # leaves the previous CNB feed intact; a retry reuses verified assets.
+    signed = json.loads(publish.SIGNED_FEED.read_text())
+    releases = json.loads(signed["payload"])["releases"]
+    if releases != json.loads(publish.UPDATE_FEED.read_text()):
+        raise SystemExit("The signed and plain feeds name different releases")
+    for release in releases:
         mirror(release)
+    push_feed()
+
+
+if __name__ == "__main__":
+    sync()

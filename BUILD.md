@@ -53,10 +53,12 @@ python3 -B scripts/package_offline.py v0.3.3 /path/to/new-folder
 
 运行 [Publish OpenRemote packages](https://github.com/pepedd864/open-remote-releases/actions/workflows/publish.yml)。`version` 填去掉 `v` 的版本号，`run_id` 填正式打包的运行 ID，`release_notes` 填更新说明。恢复同一版本的草稿时，额外填写 `draft_id`。
 
-- 稳定版填写 `0.3.3` 这样的版本号，**取消勾选** `preview`。发布后更新 Homebrew 和应用更新列表。
+- 稳定版填写 `0.3.3` 这样的版本号，**取消勾选** `preview`。发布成功后，同一次运行会更新 Homebrew、签名更新清单并同步国内下载源。以 `mirror` 任务成功为准。
 - 预发布填写 `0.4.0-beta.1` 或 `0.4.0-rc.1`，**勾选** `preview`。请在 GitHub 手动下载。当前客户端只识别数字版本，打包选项 `preview_updates` 不控制 GitHub 的发布渠道。
 
 发布时会重新解析源码标签，逐组核对产物的标签、完整提交号和应用版本，核对上传后的 SHA-256，再公开草稿。发布说明中附源码链接，附件中的 `SOURCE_COMMIT.txt` 指向公开源码提交。发布仓库的同名标签指向打包脚本提交，两者的 SHA 可以不同。
+
+同步需要 `update-feed` 环境中的 `UPDATE_FEED_KEY` 和 `CNB_TOKEN`。国内镜像用专门的 CNB 仓库，首次使用时先创建 `main` 分支。所有附件上传并校验后才更新 CNB 清单。同步失败可在原运行中选择 **Re-run failed jobs**，无需重新打包或发布。若已有新清单，请从 `master` 手动运行 [Sync release notes](https://github.com/pepedd864/open-remote-releases/actions/workflows/sync-update-feed.yml) 同步最新版本。
 
 ## 签名配置
 

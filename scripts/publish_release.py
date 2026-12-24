@@ -228,7 +228,7 @@ def sign_update_feed(key):
     }, ensure_ascii=False, indent=2) + "\n")
 
 
-def sync_update_feed():
+def sync_update_feed(published_tag=None):
     # Keep, for every installable package, the newest release that carries it,
     # so an Android-only release does not hide the latest desktop build (and
     # vice versa). Clients skip entries without their own package.
@@ -253,6 +253,14 @@ def sync_update_feed():
     entries = {}
     for number, release, assets in current.values():
         entries[(release["prerelease"], number)] = feed_entry(release, assets)
+    if published_tag:
+        # The GitHub releases list can lag behind publication. Don't sign an
+        # older snapshot or a partially indexed set of downloads on a retry.
+        expected = next((entry for entry in json.loads(UPDATE_FEED.read_text())
+                         if not entry["prerelease"] and entry["tag_name"] == published_tag), None)
+        if not expected or not any(entry["tag_name"] == published_tag and not entry["prerelease"]
+                                   and entry["assets"] == expected["assets"] for entry in entries.values()):
+            raise SystemExit(f"Release list does not match the published packages for {published_tag}. Retry sync.")
     save_update_feed([entries[key] for key in sorted(entries, reverse=True)])
 
 
@@ -334,7 +342,7 @@ def main():
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--sync-feed"]:
-        sync_update_feed()
+        sync_update_feed(os.environ.get("PUBLISHED_TAG"))
     elif sys.argv[1:2] == ["--sign-feed"] and len(sys.argv) == 3:
         sign_update_feed(sys.argv[2])
     else:
