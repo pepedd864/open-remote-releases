@@ -402,8 +402,8 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ inputs.local_signing && 14 || contains('macos-arm64 android-preview', matrix.target) && 1 || 14 }}
 
-  # Signing keys exist only in the release-signing environment, which needs approval
-  # and accepts master only. These jobs never build or run code from the source tree.
+  # Signing keys exist only in the release-signing environment, which accepts
+  # master only. These jobs never build or run code from the source tree.
   sign-android:
     name: Sign Android
     needs: [source, package]
