@@ -148,7 +148,7 @@ def main(tag, output):
     output.mkdir(parents=True)
     github = GitHub()
     common = {"verify_only": True, "local_signing": True, "source_tag": tag}
-    runs = {"full": github.dispatch(**common)}
+    runs = {"full": github.dispatch(**common, macos_intel=False)}
     try:
         runs["spare"] = github.dispatch(**common, macos_intel_retry=True)
         print("runs", runs, flush=True)

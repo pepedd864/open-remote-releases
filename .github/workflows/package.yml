@@ -27,9 +27,9 @@ on:
         type: boolean
         default: false
       macos_intel:
-        description: Build the Mac app on an Intel runner, for when ARM runners are queued
+        description: Build the Mac app on an Intel runner. ARM is faster but GitHub cancels it after 15 minutes in the queue
         type: boolean
-        default: false
+        default: true
       preview_updates:
         description: Allow the packaged app to check for prerelease updates
         default: false

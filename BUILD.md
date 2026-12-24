@@ -37,7 +37,7 @@ git push origin refs/tags/v0.3.3
 | 仅检查标签和脚本 | 勾选 `verify_only` 和 `check_only` | 不编译、不签名 |
 | 试构建 | 仅勾选 `verify_only` | 校验所有平台 |
 | 离线签名准备 | 勾选 `verify_only` 和 `local_signing` | 保存 `offline-*` 产物，不能交给发布工作流。仅重试通用 Mac 包时另选 `macos_intel_retry` |
-| 正式打包 | 取消 `verify_only`，其余选项保持关闭。ARM 机器排队时可勾选 `macos_intel` | 编译完成后自动签名，再保存 `open-remote-*` 产物 14 天，不对外发布 |
+| 正式打包 | 取消 `verify_only`，其余选项保持默认。`macos_intel` 默认勾选，ARM 机器更快，但排队满 15 分钟会被 GitHub 取消，整次打包随之失败 | 编译完成后自动签名，再保存 `open-remote-*` 产物 14 天，不对外发布 |
 
 所有平台编译成功后，Android 和 macOS 自动签名。编译任务拿不到签名密钥，签名任务不运行源码。
 
