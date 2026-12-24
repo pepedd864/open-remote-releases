@@ -15,6 +15,8 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-24.04
+    # Holds only the feed key. Limited to master, no approval per note edit.
+    environment: update-feed
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
@@ -22,9 +24,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: master
-      - run: |
+      - env:
+          UPDATE_FEED_KEY: ${{ secrets.UPDATE_FEED_KEY }}
+        run: |
           python3 scripts/publish_release.py --sync-feed
           git add .github/update-feed.json
+          if [ -n "$UPDATE_FEED_KEY" ]; then
+            (umask 077 && printf '%s\n' "$UPDATE_FEED_KEY" > "$RUNNER_TEMP/feed.pem")
+            python3 scripts/publish_release.py --sign-feed "$RUNNER_TEMP/feed.pem"
+            rm "$RUNNER_TEMP/feed.pem"
+            git add .github/update-feed.signed.json
+          fi
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
               commit -m 'Sync notes from published OpenRemote releases'

@@ -1,5 +1,6 @@
 """Promote a successful OpenRemote build and refresh its Homebrew cask."""
 
+import base64
 import hashlib
 from http.client import HTTPSConnection
 import json
@@ -10,6 +11,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from urllib.parse import urlencode
 from zipfile import ZipFile
 
@@ -31,7 +34,12 @@ PACKAGES = {
 MAC_PACKAGE = PACKAGES["macos-arm64"][0]
 CASK = Path("Casks/open-remote.rb")
 UPDATE_FEED = Path(".github/update-feed.json")
+# Apps from 0.3.4 on read this one. The plain feed stays for older ones.
+SIGNED_FEED = Path(".github/update-feed.signed.json")
 REPO = "pepedd864/open-remote-releases"
+# In order of preference. Apps move on when one fails or is slow.
+DOWNLOAD_SOURCES = [f"https://github.com/{REPO}/releases/download/{{tag}}/{{asset}}"]
+RELEASE_PAGES = [f"https://github.com/{REPO}/releases/tag/{{tag}}"]
 VERSION = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
 
 
@@ -160,20 +168,41 @@ def feed_entry(release, assets):
         "tag_name": release["tag_name"],
         "prerelease": release["prerelease"],
         "body": release.get("body") or "",
-        "assets": [{"name": name} for name in sorted(assets)],
+        "assets": [{"name": asset["name"], "sha256": (asset.get("digest") or "").removeprefix("sha256:")}
+                   for asset in sorted(assets, key=lambda asset: asset["name"])],
     }
 
 
 def write_update_feed(release, assets):
     previous = json.loads(UPDATE_FEED.read_text()) if UPDATE_FEED.exists() else []
     entries = [entry for entry in previous if entry["prerelease"] != release["prerelease"]]
-    entries.append(feed_entry(release, assets))
+    entries.append(feed_entry(release, assets.values()))
     save_update_feed(entries)
 
 
 def save_update_feed(entries):
     entries.sort(key=lambda entry: entry["prerelease"])
     UPDATE_FEED.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n")
+
+
+def sign_update_feed(key):
+    """Write the feed current apps read. Mirrors may carry it: the signature
+    covers the checksums and the addresses."""
+    payload = json.dumps({
+        "serial": int(time.time()),
+        "sources": DOWNLOAD_SOURCES,
+        "pages": RELEASE_PAGES,
+        "releases": json.loads(UPDATE_FEED.read_text()),
+    }, ensure_ascii=False)
+    with tempfile.TemporaryDirectory() as folder:
+        message = Path(folder, "payload")
+        message.write_text(payload)
+        signature = subprocess.check_output(
+            ["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", key, "-in", message])
+    SIGNED_FEED.write_text(json.dumps({
+        "payload": payload,
+        "signature": base64.b64encode(signature).decode(),
+    }, ensure_ascii=False, indent=2) + "\n")
 
 
 def sync_update_feed():
@@ -197,7 +226,7 @@ def sync_update_feed():
                 continue
             key = (release["prerelease"], package)
             if key not in current or number > current[key][0]:
-                current[key] = (number, release, assets)
+                current[key] = (number, release, release["assets"])
     entries = {}
     for number, release, assets in current.values():
         entries[(release["prerelease"], number)] = feed_entry(release, assets)
@@ -281,5 +310,7 @@ def main():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--sync-feed"]:
         sync_update_feed()
+    elif sys.argv[1:2] == ["--sign-feed"] and len(sys.argv) == 3:
+        sign_update_feed(sys.argv[2])
     else:
         main()

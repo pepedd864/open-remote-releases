@@ -1,7 +1,10 @@
 """Exercise artifact promotion offline, without GitHub credentials."""
+import base64
 import os
 from pathlib import Path
 import plistlib
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -70,6 +73,23 @@ class PackageTest(unittest.TestCase):
                 publish.sync_update_feed()
             entries = json.loads(publish.UPDATE_FEED.read_text())
             self.assertEqual([e["tag_name"] for e in entries], [f"v1.0.{i}" for i in expected])
+
+    @unittest.skipUnless(shutil.which("openssl"), "needs openssl")
+    def test_signed_feed(self):
+        publish.UPDATE_FEED.parent.mkdir()
+        release = dict(tag_name="v1.0.0", draft=False, prerelease=False,
+                       assets=[{"name": publish.MAC_PACKAGE, "digest": "sha256:" + "a" * 64}])
+        with patch.object(publish, "list_releases", return_value=[release]):
+            publish.sync_update_feed()
+        subprocess.check_call(["openssl", "genpkey", "-algorithm", "ed25519", "-out", "key.pem"])
+        publish.sign_update_feed("key.pem")
+        feed = json.loads(publish.SIGNED_FEED.read_text())
+        self.assertEqual(json.loads(feed["payload"])["releases"][0]["assets"],
+                         [{"name": publish.MAC_PACKAGE, "sha256": "a" * 64}])
+        Path("payload").write_text(feed["payload"])
+        Path("signature").write_bytes(base64.b64decode(feed["signature"]))
+        subprocess.check_call(["openssl", "pkeyutl", "-verify", "-rawin", "-inkey", "key.pem",
+                               "-in", "payload", "-sigfile", "signature"], stdout=subprocess.DEVNULL)
 
     def test_complete_release(self):
         files = publish.collect_packages(self.source)
