@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/pepedd864/open-remote-releases/releases/latest"><strong>下载最新版</strong></a>
+  · <a href="https://cnb.cool/openremote-app/open-remote-release/-/releases/latest"><strong>国内下载（CNB）</strong></a>
   · <a href="https://github.com/pepedd864/open-remote-releases/releases">更新记录</a>
   · <a href="https://github.com/pepedd864/open-remote-releases/issues">反馈问题</a>
 </p>
@@ -45,15 +46,15 @@
 
 ## 下载
 
-点文件名直接下载最新版。国内访问 GitHub 较慢时，可以从 [CNB 镜像](https://cnb.cool/openremote-app/open-remote-release/-/releases) 下载，从 0.4.0 起提供。
+点链接直接下载最新版。国内访问 GitHub 较慢时，请用「国内下载」，文件来自官方 [CNB 镜像](https://cnb.cool/openremote-app/open-remote-release/-/releases)，内容和 GitHub 相同。
 
-| 你的设备 | 下载 | 可以被控制 |
-| --- | --- | :---: |
-| Windows（64 位） | [安装程序][win-setup]（推荐） · [免安装压缩包][win-zip] | ✓ |
-| Mac（M 系列芯片，macOS 12 或以上） | [DMG][mac-dmg]（推荐） · [压缩包][mac-zip] | ✓ |
-| Linux（Ubuntu / Debian，64 位） | [deb 安装包][linux] | ✓ |
-| Android 7.0 或以上 | [APK][android] | — |
-| iPhone / iPad（iOS 15 或以上） | [IPA][ios]，需自己签名 | — |
+| 你的设备 | GitHub 下载 | 国内下载（CNB） | 可以被控制 |
+| --- | --- | --- | :---: |
+| Windows（64 位） | [安装程序][win-setup]（推荐） · [免安装压缩包][win-zip] | [安装程序][cn-win-setup] · [免安装压缩包][cn-win-zip] | ✓ |
+| Mac（M 系列芯片，macOS 12 或以上） | [DMG][mac-dmg]（推荐） · [压缩包][mac-zip] | [DMG][cn-mac-dmg] · [压缩包][cn-mac-zip] | ✓ |
+| Linux（Ubuntu / Debian，64 位） | [deb 安装包][linux] | [deb 安装包][cn-linux] | ✓ |
+| Android 7.0 或以上 | [APK][android] | [APK][cn-android] | — |
+| iPhone / iPad（iOS 15 或以上） | [IPA][ios]，需自己签名 | [IPA][cn-ios] | — |
 
 [win-setup]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-windows-x64-setup.exe
 [win-zip]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-windows-x64.zip
@@ -62,6 +63,13 @@
 [linux]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-linux-x64.deb
 [android]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-android.apk
 [ios]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-ios.ipa
+[cn-win-setup]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-windows-x64-setup.exe
+[cn-win-zip]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-windows-x64.zip
+[cn-mac-dmg]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-macos-arm64.dmg
+[cn-mac-zip]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-macos-arm64.zip
+[cn-linux]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-linux-x64.deb
+[cn-android]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-android.apk
+[cn-ios]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-ios.ipa
 
 ## 安装
 
@@ -102,7 +110,7 @@ sudo apt install ./open-remote-linux-x64.deb
 
 ### Android
 
-在手机上打开 APK，按提示允许安装未知来源的应用。
+在手机上打开 APK，按提示允许安装未知来源的应用。升级时直接覆盖安装。0.4.0 换了正式签名，Android 13 及以上升级后，不能直接换回旧版。
 
 ### iPhone / iPad
 
@@ -131,7 +139,7 @@ IPA 没有签名，需要用 Sideloadly、AltStore 这类工具，以自己的 A
 ## 常见问题
 
 **连接失败或突然断开怎么办？**
-先看界面上显示的原因和处理办法，并把两端更新到最新版。如果提示无法直连且服务器没有开启中转，请换个网络，或让两台设备连到同一个局域网或组网。
+先看界面上显示的原因和处理办法，并把两端更新到最新版。如果提示无法直连且服务器没有提供中继，请换个网络，或让两台设备连到同一个局域网或组网。
 
 **设备列表里看不到电脑？**
 检查两台设备的服务器地址和账号是否一样，以及那台电脑上的 OpenRemote 是否开着。
