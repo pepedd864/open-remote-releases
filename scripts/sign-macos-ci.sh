@@ -10,13 +10,25 @@ bundle=org.openremote.app
 umask 077
 dir=$(mktemp -d "$RUNNER_TEMP/sign.XXXXXX")
 chain="$dir/ci.keychain-db"
-trap 'security delete-keychain "$chain" >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
+searched=()
+while IFS= read -r line; do
+  line=${line#*\"}
+  searched+=("${line%\"*}")
+done < <(security list-keychains -d user)
+cleanup() {
+  security list-keychains -d user -s ${searched[@]+"${searched[@]}"} || true
+  security delete-keychain "$chain" >/dev/null 2>&1 || true
+  rm -rf "$dir"
+}
+trap cleanup EXIT
 password=$(openssl rand -hex 32)
 security create-keychain -p "$password" "$chain"
 security unlock-keychain -p "$password" "$chain"
 printf %s "$MACOS_CERT_P12_BASE64" | base64 -D > "$dir/cert.p12"
 security import "$dir/cert.p12" -k "$chain" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$chain" >/dev/null
+# codesign only finds identities in searched keychains, even with --keychain.
+security list-keychains -d user -s "$chain" ${searched[@]+"${searched[@]}"}
 security find-identity -p codesigning "$chain" | grep -i "$cert" >/dev/null
 requirement="identifier \"$bundle\" and certificate leaf = H\"$cert\""
 sign() { codesign --force --timestamp=none --keychain "$chain" --sign "$cert" "$@"; }
