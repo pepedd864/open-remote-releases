@@ -5,46 +5,60 @@
     "body": "本版重点：Windows 安装后就能远程操作锁屏和管理员弹窗，画面颜色更准。\n\n- Windows 安装包默认安装系统助手，远控时能看到并操作锁屏、登录界面和管理员权限弹窗。安装时可以取消勾选。\n- Windows 安装包改为装到 Program Files，安装时需要管理员确认。旧版会自动迁移，账号和设置保留。\n- Windows 应用内更新时会弹出管理员确认。取消后继续使用原版本，不影响使用。\n- 加强系统助手的安全检查，其他程序不能借用它的权限。\n- 修正 Windows 和 Mac 画面的颜色偏差，白色更准，文字边缘的彩边更少。\n- 重新设计远控画面上的提示：正在连接、重新连接、网络较慢等提示统一样式，重连时画面保持清晰。\n- 手动选择分辨率后，网络变慢时只降低帧率，不再降低分辨率。\n- 应用菜单和手机「我的」页新增「帮助与反馈」。\n- 网页端使用更小的字体，首次打开更快。\n\n自建服务器：限制远程协助密码的猜测次数。新增 `-max-accounts` 和 `-max-connections`，可以设置账号数和连接数上限。\n\nWindows 从旧版升级：请先退出应用，再下载 `open-remote-windows-x64-setup.exe` 运行一次。安装包暂未签名，Windows 会显示“未知发布者”，请只从本页下载。\n\n源码：[open-remote v0.3.3](https://github.com/pepedd864/open-remote/tree/v0.3.3)",
     "assets": [
       {
-        "name": "SHA256SUMS.txt"
+        "name": "SHA256SUMS.txt",
+        "sha256": "f12ec7d2bd6285cdb4acc47cf9b98d71689e2f9e8fe57819820a08611b380341"
       },
       {
-        "name": "SOURCE_COMMIT.txt"
+        "name": "SOURCE_COMMIT.txt",
+        "sha256": "79d02e106235eaeabe28965b579bf8801295feb542bbf06042ab95cc869c4203"
       },
       {
-        "name": "open-remote-android-preview.apk"
+        "name": "open-remote-android-preview.apk",
+        "sha256": "5ef6566f3cbc5d783bd29488fde0749122c384713c2244d5eeaeeb96b6539258"
       },
       {
-        "name": "open-remote-android.apk"
+        "name": "open-remote-android.apk",
+        "sha256": "5ef6566f3cbc5d783bd29488fde0749122c384713c2244d5eeaeeb96b6539258"
       },
       {
-        "name": "open-remote-ffmpeg-source.zip"
+        "name": "open-remote-ffmpeg-source.zip",
+        "sha256": "d83e7fb6110e857d5753be2d1c882cf0fa128052a9506c54ceef245a270ddd50"
       },
       {
-        "name": "open-remote-ios.ipa"
+        "name": "open-remote-ios.ipa",
+        "sha256": "7d205b273fcaca75ec640d502d1f7e43efcf24a6da3bb9fe80c49e000641861f"
       },
       {
-        "name": "open-remote-linux-x64.deb"
+        "name": "open-remote-linux-x64.deb",
+        "sha256": "76d3f61fb5ca79875833622a2b9d98156a0ca5c4dc90cd7d456076eb72228f3e"
       },
       {
-        "name": "open-remote-macos-arm64.dmg"
+        "name": "open-remote-macos-arm64.dmg",
+        "sha256": "ea0b3b358f52cfa1c6f27fc9c583fad17a8ed25b43bc53c587c75042a28aa92e"
       },
       {
-        "name": "open-remote-macos-arm64.zip"
+        "name": "open-remote-macos-arm64.zip",
+        "sha256": "e263a5e0647bf75de504a3083aaeaa5b9e9453cd33131c9e0aa4ae4091defaba"
       },
       {
-        "name": "open-remote-server-linux-amd64.tar.gz"
+        "name": "open-remote-server-linux-amd64.tar.gz",
+        "sha256": "2b89da89bf5aeb690b9cfb3e6974d8aa2ffda85a79f4accf8d5e752aecd1e47e"
       },
       {
-        "name": "open-remote-server-linux-arm64.tar.gz"
+        "name": "open-remote-server-linux-arm64.tar.gz",
+        "sha256": "19a19a0d148b99bf921d0732a7ff8900deb6bc591213ef436e127b89bcfcb75a"
       },
       {
-        "name": "open-remote-web.tar.gz"
+        "name": "open-remote-web.tar.gz",
+        "sha256": "3c228eec32b6ab837511ed92b9f2b249da706ec8aa6bcb23ec035529ea33e231"
       },
       {
-        "name": "open-remote-windows-x64-setup.exe"
+        "name": "open-remote-windows-x64-setup.exe",
+        "sha256": "b37a5096b22e97cdfc371d76564182a3752a13c9053590c85fcb50f4f3913e69"
       },
       {
-        "name": "open-remote-windows-x64.zip"
+        "name": "open-remote-windows-x64.zip",
+        "sha256": "7b1b22c500f544ad67ba529662b912c917e2d868bd98a0c8a0fabb00b73feca4"
       }
     ]
   }
