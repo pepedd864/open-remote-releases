@@ -12,6 +12,28 @@
   · <a href="https://github.com/pepedd864/open-remote-releases/issues">反馈问题</a>
 </p>
 
+> [!WARNING]
+> **安全提示：远程控制权限等于把电脑交给对方，请先读完再使用。**
+>
+> - **只从官方渠道下载。** 安装包只在 [open-remote-releases](https://github.com/pepedd864/open-remote-releases/releases/latest) 发布。不要安装群文件、网盘或他人转发的安装包，它们可能被植入后门。
+> - **自建服务必须使用 HTTPS。** HTTP 会明文传输密码和登录凭证，同一网络里的人可能截获并控制你的设备。HTTP 只用于本机调试，不要为了省事改掉客户端的限制。
+> - **不要使用陌生人提供的服务器。** 服务器管理员能看到账号、设备和连接记录，恶意服务器还可能冒充你的设备。
+> - **不要让陌生人远程控制。** 自称客服、警察或银行人员，要求你安装软件、提供验证码或确认配对的，都可能是诈骗。
+> - **只配对自己信任的设备。** 配对后对方可以直接控制桌面、读写文件和使用终端。设备丢失或转让后，请立即取消配对并移出账号。
+> - **保管好服务器。** 使用强密码并开启两步验证，不要公开 `.env` 和密钥，及时更新服务端和客户端。
+> - **只控制你有权使用的设备。** 未经同意控制或监视他人设备可能违法。
+
+> [!WARNING]
+> **Security notice: remote access gives the other side control of your computer. Read this before you start.**
+>
+> - **Download only from the official source.** Installers are published only at [open-remote-releases](https://github.com/pepedd864/open-remote-releases/releases/latest). Do not install copies from chat groups, file-sharing sites or other people. They may contain a backdoor.
+> - **Always use HTTPS when self-hosting.** HTTP sends passwords and sign-in tokens in plain text. Anyone on the same network may capture them and take over your devices. Use HTTP only for local testing, and do not patch out the client's restriction.
+> - **Do not use a stranger's server.** Its administrator can see your account, devices and connection records. A malicious server may also impersonate your devices.
+> - **Never let a stranger control your device.** Anyone claiming to be support, the police or your bank who asks you to install software, share a code or approve a pairing may be a scammer.
+> - **Pair only with devices you trust.** A paired device can control the desktop, read and write files, and use the terminal. If a device is lost or given away, unpair it and remove it from your account immediately.
+> - **Protect your server.** Use strong passwords and two-factor authentication, keep `.env` and secrets private, and keep the server and clients up to date.
+> - **Control only devices you are authorized to use.** Accessing or monitoring someone else's device without consent may be illegal.
+
 ## 能做什么
 
 - **远程桌面**：看画面、用键盘鼠标操作，支持多显示器和声音。
