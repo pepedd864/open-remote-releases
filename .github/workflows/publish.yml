@@ -89,5 +89,6 @@ jobs:
     needs: publish
     if: ${{ !inputs.preview }}
     uses: ./.github/workflows/sync-update-feed.yml
+    secrets: inherit
     with:
       published_tag: v${{ inputs.version }}
