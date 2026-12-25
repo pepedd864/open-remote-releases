@@ -57,5 +57,68 @@
         "sha256": "561af2940f9573a71ce72588000fdf0dcc534bde018b9c8273b45c8012fb449e"
       }
     ]
+  },
+  {
+    "tag_name": "v0.4.1",
+    "prerelease": false,
+    "body": "本版重点：修复 macOS 锁屏连接与防窥结束后键鼠失效、Windows 直连超时误判，改进「原始大小」滚动条体验，加强 Windows 系统助手权限校验，并完善自建服务器管理后台。\n\n**macOS**\n- 修复被控 Mac 锁屏后连接一直停在「正在连接中」的问题：锁屏时照常传输画面，手动输入密码或自动解锁后画面自动恢复。\n- 修复关闭防窥屏或远控会话结束后，被控 Mac 本机键鼠输入无法恢复的问题。\n\n**连接与 Windows**\n- 修复直连已经建立、但 Windows 正在创建虚拟屏时被误判为「无法建立直连」的问题：网络接通后立即上报连接状态，并显示「已连接，正在准备远程画面…」。\n- 虚拟屏准备与视频编码器启动改为分开计时，虚拟屏创建超时时会给出明确提示；优化无显示器 Windows 接入闲置虚拟屏的流程。\n- 加强 Windows 系统助手的按会话权限隔离：系统服务独立核验远程观看、控制与安全解锁授权，支持长连接授权续期并在会话结束后收回权限；细分启动未就绪、通信失败和版本不兼容提示，避免重复弹窗。应用与系统助手需配套更新。\n\n**画面**\n- 改进「原始大小」模式：按当前串流解码像素与本机物理像素 1:1 显示；画面超出窗口时提供横纵滚动条并适配浅色/深色主题，取消鼠标贴边自动平移，拖动滚动条不会把操作传到远端。\n\n**自建服务器与管理后台**\n- 支持管理后台可选两步验证：默认仍强制要求两步验证，自建服务器可设置 `ADMIN_REQUIRE_2FA=false`（`-admin-require-2fa=false`）允许未开启两步验证的管理员凭密码进入后台（已开启的仍需验证）。\n- 支持关闭公开注册与邀请建号：管理员可在 `/admin` →「配置」关闭新用户注册，在「账号」页通过邮箱邀请新用户、重发或撤销邀请，并支持永久删除普通账号（需要配置 SMTP）。\n- 管理后台新增在线客户端版本分布统计，账号和设备列表支持搜索、筛选、排序与分页。\n\nWindows 从旧版升级：可以在应用内更新，也可以先退出应用，再下载 `open-remote-windows-x64-setup.exe` 运行一次。安装包暂未签名，Windows 会显示“未知发布者”，请只从本页下载。\n\nAndroid 从旧版升级：直接覆盖安装，登录和配对都会保留。\n\n源码：[open-remote v0.4.1](https://github.com/pepedd864/open-remote/tree/v0.4.1)\n\n[对应源码 v0.4.1](https://github.com/pepedd864/open-remote/tree/v0.4.1) · `85c3408d6f169619c3820b6d30633305767b6acd`",
+    "assets": [
+      {
+        "name": "SHA256SUMS.txt",
+        "sha256": "95b4fb93b2bb83942ba4faca911708e0a6619e7b56156bb3672c9ec98a68da48"
+      },
+      {
+        "name": "SOURCE_COMMIT.txt",
+        "sha256": "c48662b2413bbf2bf3580f94857c84df34606c04494cd5c7c817e6029e4a09bf"
+      },
+      {
+        "name": "open-remote-android-preview.apk",
+        "sha256": "0ca4a9241e320cedd23b36ca4c8512cd57db26258f00a16aa05ddd17391b3a10"
+      },
+      {
+        "name": "open-remote-android.apk",
+        "sha256": "0ca4a9241e320cedd23b36ca4c8512cd57db26258f00a16aa05ddd17391b3a10"
+      },
+      {
+        "name": "open-remote-ffmpeg-source.zip",
+        "sha256": "d20d7229c1a3fe972084718b48930824279022c1937122f5538eb2021b026fab"
+      },
+      {
+        "name": "open-remote-ios.ipa",
+        "sha256": "267e00b0449f07b727af507d67000e53ea7c00b5afc5a2db2c039ecafdbd0f3f"
+      },
+      {
+        "name": "open-remote-linux-x64.deb",
+        "sha256": "a39957a72ae62a7b289e1183a9eb01bcf8d8aaf42ffe097565376df8729b4cae"
+      },
+      {
+        "name": "open-remote-macos-arm64.dmg",
+        "sha256": "e19fc7df2a5f2306f88bb09bde978062522448448bdcf0c229787ce2f97ab7e1"
+      },
+      {
+        "name": "open-remote-macos-arm64.zip",
+        "sha256": "0e278289721a5086ea75156ce5c6b965d75f00b2f1d46c66c1ef390b387fa1d2"
+      },
+      {
+        "name": "open-remote-server-linux-amd64.tar.gz",
+        "sha256": "1f66a69296fdd83e470cf48ef26e2813eb0bd7abdba47fb32033366026d7fd01"
+      },
+      {
+        "name": "open-remote-server-linux-arm64.tar.gz",
+        "sha256": "0e087707995a0051f5eb96a6f4ebf6e6c49c0114ab940458dc564b67e58d8ab3"
+      },
+      {
+        "name": "open-remote-web.tar.gz",
+        "sha256": "f6d2f48919938d2782239bd6e122d2418e7dd7470e06cd0e2afe93f1a72dbc1a"
+      },
+      {
+        "name": "open-remote-windows-x64-setup.exe",
+        "sha256": "82b37a2f182dbadef104be74f19707bb20c0e13fdc7118fdbfbd8ec34a9923b0"
+      },
+      {
+        "name": "open-remote-windows-x64.zip",
+        "sha256": "8bb1c22d8deaa1648eb1a470e39297fd2ce5e32766d99464c5cb7cfc04a2c384"
+      }
+    ]
   }
 ]
