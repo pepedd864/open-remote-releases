@@ -1,64 +1,60 @@
 [
   {
-    "tag_name": "v0.4.1",
+    "tag_name": "v0.4.2",
     "prerelease": false,
-    "body": "本版重点：修复 macOS 锁屏连接与防窥结束后键鼠失效、Windows 直连超时误判，改进「原始大小」滚动条体验，加强 Windows 系统助手权限校验，并完善自建服务器管理后台。\n\n**macOS**\n- 修复被控 Mac 锁屏后连接一直停在「正在连接中」的问题：锁屏时照常传输画面，手动输入密码或自动解锁后画面自动恢复。\n- 修复关闭防窥屏或远控会话结束后，被控 Mac 本机键鼠输入无法恢复的问题。\n\n**连接与 Windows**\n- 修复直连已经建立、但 Windows 正在创建虚拟屏时被误判为「无法建立直连」的问题：网络接通后立即上报连接状态，并显示「已连接，正在准备远程画面…」。\n- 虚拟屏准备与视频编码器启动改为分开计时，虚拟屏创建超时时会给出明确提示；优化无显示器 Windows 接入闲置虚拟屏的流程。\n- 加强 Windows 系统助手的按会话权限隔离：系统服务独立核验远程观看、控制与安全解锁授权，支持长连接授权续期并在会话结束后收回权限；细分启动未就绪、通信失败和版本不兼容提示，避免重复弹窗。应用与系统助手需配套更新。\n\n**画面**\n- 改进「原始大小」模式：按当前串流解码像素与本机物理像素 1:1 显示；画面超出窗口时提供横纵滚动条并适配浅色/深色主题，取消鼠标贴边自动平移，拖动滚动条不会把操作传到远端。\n\n**自建服务器与管理后台**\n- 支持管理后台可选两步验证：默认仍强制要求两步验证，自建服务器可设置 `ADMIN_REQUIRE_2FA=false`（`-admin-require-2fa=false`）允许未开启两步验证的管理员凭密码进入后台（已开启的仍需验证）。\n- 支持关闭公开注册与邀请建号：管理员可在 `/admin` →「配置」关闭新用户注册，在「账号」页通过邮箱邀请新用户、重发或撤销邀请，并支持永久删除普通账号（需要配置 SMTP）。\n- 管理后台新增在线客户端版本分布统计，账号和设备列表支持搜索、筛选、排序与分页。\n\nWindows 从旧版升级：可以在应用内更新，也可以先退出应用，再下载 `open-remote-windows-x64-setup.exe` 运行一次。安装包暂未签名，Windows 会显示“未知发布者”，请只从本页下载。\n\nAndroid 从旧版升级：直接覆盖安装，登录和配对都会保留。\n\n源码：[open-remote v0.4.1](https://github.com/pepedd864/open-remote/tree/v0.4.1)\n\n[对应源码 v0.4.1](https://github.com/pepedd864/open-remote/tree/v0.4.1) · `85c3408d6f169619c3820b6d30633305767b6acd`",
+    "body": "本版重点：新增移动端与 Windows 桌面端原生十指触控、改进 PC 与移动端被控端鼠标 360° 相对位移与指针锁定、修复 Windows 反色/掩码光标显示异常、优化 Windows Mica 界面质感，并支持更新说明 Markdown 渲染与服务端管理后台签名更新提示。\n\n**触控与鼠标输入**\n- 新增原生十指触控支持：Android、iOS/iPadOS 与 Windows 桌面触屏主控端可将多指触控直接注入 Windows 被控端（支持 Windows 11 三指及以上多指和弦），与旧版客户端/被控端自动向后兼容；原生触控模式下移除中心画面缩放滑块，减少误触。\n- 支持 PC 与移动端「被控端鼠标」360° 相对位移与指针锁定：macOS / Windows / Linux 桌面主控端及移动端（触控板、虚拟指针球与外接物理鼠标）在被控端光标模式下可无边界连续旋转视角，支持快捷键（`Ctrl+Alt+Enter` / `Control+Option+Return`）与移动端解锁/恢复控制，切窗或断连时自动释放捕获。\n\n**Windows 体验与外观**\n- 修复 Windows 反色/掩码光标（如系统文件选择弹窗、文本输入框中的 `I-beam` 光标）在主控端显示为黑块或空白的问题。\n- 修复 Windows Mica 窗口标题栏被系统强调色覆盖的问题，并让内容区面板自然透出 Mica 材质（感谢 [@PrefacedCorg](https://github.com/PrefacedCorg) 贡献 #61、#62）。\n\n**更新与自建服务器**\n- 应用内更新说明支持基础 Markdown 渲染，统一 iOS 与 Linux 等手动升级平台的「前往发布页」按钮与链接复制提示。\n- 自建服务器管理后台（`/admin`）新增基于 Ed25519 签名清单的版本更新检查与新版本提示。\n\nWindows 从旧版升级：可以在应用内更新，也可以先退出应用，再下载 `open-remote-windows-x64-setup.exe` 运行一次。安装包暂未签名，Windows 会显示“未知发布者”，请只从本页下载。\n\nAndroid 从旧版升级：直接覆盖安装，登录和配对都会保留。\n\n源码：[open-remote v0.4.2](https://github.com/pepedd864/open-remote/tree/v0.4.2)\n\n[对应源码 v0.4.2](https://github.com/pepedd864/open-remote/tree/v0.4.2) · `cbac9654e20f6acc41de6cb6f3957f12ce57fa52`",
     "assets": [
       {
         "name": "SHA256SUMS.txt",
-        "sha256": "95b4fb93b2bb83942ba4faca911708e0a6619e7b56156bb3672c9ec98a68da48"
+        "sha256": "a000f4dbaeb8ca32c63cba6e4d03c05baa8bf12d44a33a9bc1f479d18b3fd643"
       },
       {
         "name": "SOURCE_COMMIT.txt",
-        "sha256": "c48662b2413bbf2bf3580f94857c84df34606c04494cd5c7c817e6029e4a09bf"
-      },
-      {
-        "name": "open-remote-android-preview.apk",
-        "sha256": "0ca4a9241e320cedd23b36ca4c8512cd57db26258f00a16aa05ddd17391b3a10"
+        "sha256": "49801b1f5b39e247b9cbb5fa8248294085ef4a427af325ab6b19125cec3cac61"
       },
       {
         "name": "open-remote-android.apk",
-        "sha256": "0ca4a9241e320cedd23b36ca4c8512cd57db26258f00a16aa05ddd17391b3a10"
+        "sha256": "9d01022b7f80055fc0973dc04e8a9b1b0c09022674857f3ee90c476d16f9b542"
       },
       {
         "name": "open-remote-ffmpeg-source.zip",
-        "sha256": "d20d7229c1a3fe972084718b48930824279022c1937122f5538eb2021b026fab"
+        "sha256": "230bc95c0612f1a84afaaa9e503fdc9299473fdbe92b21399c9e61e26b9053b0"
       },
       {
         "name": "open-remote-ios.ipa",
-        "sha256": "267e00b0449f07b727af507d67000e53ea7c00b5afc5a2db2c039ecafdbd0f3f"
+        "sha256": "ba0a24a8c37c6057de7cc297e120959fb436f121fc88c353fbc631d1a0ab6cf9"
       },
       {
         "name": "open-remote-linux-x64.deb",
-        "sha256": "a39957a72ae62a7b289e1183a9eb01bcf8d8aaf42ffe097565376df8729b4cae"
+        "sha256": "31bb73462a296d6de78ec811e7e84811abf84993b4d4b297e4a85d83d38e1c5d"
       },
       {
         "name": "open-remote-macos-arm64.dmg",
-        "sha256": "e19fc7df2a5f2306f88bb09bde978062522448448bdcf0c229787ce2f97ab7e1"
+        "sha256": "69d65c36c07d6465773c314b387a093e4767546e39452edb4a56420c248ce9c5"
       },
       {
         "name": "open-remote-macos-arm64.zip",
-        "sha256": "0e278289721a5086ea75156ce5c6b965d75f00b2f1d46c66c1ef390b387fa1d2"
+        "sha256": "6a6b5ff182e834d86ac848413a25782e1b7faff56c858f1b701c6186408dead5"
       },
       {
         "name": "open-remote-server-linux-amd64.tar.gz",
-        "sha256": "1f66a69296fdd83e470cf48ef26e2813eb0bd7abdba47fb32033366026d7fd01"
+        "sha256": "44d20755bf39283b429102bb4e696a84000834dfd1b6615de241b767f6e9c0bd"
       },
       {
         "name": "open-remote-server-linux-arm64.tar.gz",
-        "sha256": "0e087707995a0051f5eb96a6f4ebf6e6c49c0114ab940458dc564b67e58d8ab3"
+        "sha256": "5e05d01e857a5bf0625c6efcb12d661a67610bc373a3aba03067f3d4adde71f3"
       },
       {
         "name": "open-remote-web.tar.gz",
-        "sha256": "f6d2f48919938d2782239bd6e122d2418e7dd7470e06cd0e2afe93f1a72dbc1a"
+        "sha256": "61b3aae1dc471ced614f9201c16a2836b309e4c29cd3d30f777af0c1a7e51ff5"
       },
       {
         "name": "open-remote-windows-x64-setup.exe",
-        "sha256": "82b37a2f182dbadef104be74f19707bb20c0e13fdc7118fdbfbd8ec34a9923b0"
+        "sha256": "28af868e758478f6508ce6718f7fd99e8cce69f283f0f9d1c880c37c3b6b450d"
       },
       {
         "name": "open-remote-windows-x64.zip",
-        "sha256": "8bb1c22d8deaa1648eb1a470e39297fd2ce5e32766d99464c5cb7cfc04a2c384"
+        "sha256": "561af2940f9573a71ce72588000fdf0dcc534bde018b9c8273b45c8012fb449e"
       }
     ]
   }
