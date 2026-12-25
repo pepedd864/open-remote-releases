@@ -23,7 +23,7 @@ PACKAGES = {
     "windows-x64": ("open-remote-windows-x64.zip", "open-remote-windows-x64-setup.exe"),
     "macos-arm64": ("open-remote-macos-arm64.zip", "open-remote-macos-arm64.dmg"),
     "linux-x64": ("open-remote-linux-x64.deb", "open-remote-ffmpeg-source.zip"),
-    "android-preview": ("open-remote-android.apk", "open-remote-android-preview.apk"),
+    "android-preview": ("open-remote-android.apk",),
     "ios-unsigned-preview": ("open-remote-ios.ipa",),
     "web-and-linux-server": (
         "open-remote-web.tar.gz",
@@ -32,6 +32,10 @@ PACKAGES = {
     ),
 }
 MAC_PACKAGE = PACKAGES["macos-arm64"][0]
+# Clients through 0.3.0 only look for this APK name. New releases no longer
+# upload the duplicate file; sync_update_feed retains the newest release that
+# carries it (v0.4.1) as a two-step upgrade bridge.
+LEGACY_ANDROID_PACKAGE = "open-remote-android-preview.apk"
 CASK = Path("Casks/open-remote.rb")
 UPDATE_FEED = Path(".github/update-feed.json")
 # Apps from 0.4.0 on read this one. The plain feed stays for older ones.
@@ -98,9 +102,7 @@ def collect_packages(source):
         for path in ("OpenRemoteDesktopHelper.exe", "open-remote.exe", "ffmpeg/avcodec-62.dll",
                      "ffmpeg/avutil-60.dll", "ffmpeg/licenses/COPYING.LGPLv2.1"):
             archive.getinfo(path)
-    android, legacy = PACKAGES["android-preview"]
-    if digest(dist / android) != digest(dist / legacy):
-        raise SystemExit("Android packages differ")
+    (android,) = PACKAGES["android-preview"]
     with ZipFile(dist / android) as archive:
         archive.getinfo("lib/arm64-v8a/libopenremote_viewer_core.so")
         for path in archive.namelist():
@@ -236,6 +238,7 @@ def sync_update_feed(published_tag=None):
         PACKAGES["macos-arm64"][0],
         PACKAGES["windows-x64"][0],
         *PACKAGES["android-preview"],
+        LEGACY_ANDROID_PACKAGE,
     )
     current = {}
     for release in list_releases():

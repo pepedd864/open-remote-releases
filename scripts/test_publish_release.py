@@ -54,25 +54,24 @@ class PackageTest(unittest.TestCase):
             for member in members:
                 z.writestr(member, b"fixture")
 
-        if name == "open-remote-android.apk":
-            self.files["open-remote-android-preview.apk"].write_bytes(self.files[name].read_bytes())
-
-    def test_mismatched_android_alias(self):
-        self.files["open-remote-android-preview.apk"].write_bytes(b"different")
-        with self.assertRaisesRegex(SystemExit, "Android packages differ"):
-            publish.collect_packages(self.source)
-
     def test_android_feed(self):
-        old, new = "open-remote-android-preview.apk", "open-remote-android.apk"
+        old, new = publish.LEGACY_ANDROID_PACKAGE, "open-remote-android.apk"
         releases = [dict(tag_name=f"v1.0.{i}", draft=False, prerelease=False,
                          assets=[{"name": name} for name in names])
-                    for i, names in enumerate([[old], [new], [old, new]])]
+                    for i, names in enumerate([[old], [new], [old, new], [new]])]
         publish.UPDATE_FEED.parent.mkdir()
-        for count, expected in [(1, [0]), (2, [1, 0]), (3, [2])]:
+        for count, expected in [(1, [0]), (2, [1, 0]), (3, [2]), (4, [3, 2])]:
             with patch.object(publish, "list_releases", return_value=releases[:count]):
                 publish.sync_update_feed()
             entries = json.loads(publish.UPDATE_FEED.read_text())
             self.assertEqual([e["tag_name"] for e in entries], [f"v1.0.{i}" for i in expected])
+        # Verify published_tag check succeeds when a new release drops the legacy APK
+        # and keeps the previous release as a stepping stone.
+        publish.save_update_feed([publish.feed_entry(releases[3], releases[3]["assets"])])
+        with patch.object(publish, "list_releases", return_value=releases):
+            publish.sync_update_feed("v1.0.3")
+        entries = json.loads(publish.UPDATE_FEED.read_text())
+        self.assertEqual([e["tag_name"] for e in entries], ["v1.0.3", "v1.0.2"])
 
     def test_stable_publish_waits_for_the_exact_packages(self):
         publish.UPDATE_FEED.parent.mkdir()

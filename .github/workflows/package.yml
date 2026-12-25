@@ -369,11 +369,9 @@ jobs:
         if: matrix.target == 'android-preview' && !inputs.verify_only
         run: cp source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk dist/unsigned.apk
 
-      - name: Keep the Android download for clients through 0.3.0
+      - name: Stage the verified Android APK
         if: matrix.target == 'android-preview' && inputs.verify_only
-        run: |
-          cp source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk dist/open-remote-android.apk
-          cp dist/open-remote-android.apk dist/open-remote-android-preview.apk
+        run: cp source/apps/openremote/build/app/outputs/flutter-apk/app-release.apk dist/open-remote-android.apk
 
       - name: Build unsigned iOS app
         if: matrix.target == 'ios-unsigned-preview'
@@ -431,8 +429,6 @@ jobs:
         run: |
           bash scripts/sign-android-ci.sh dist/unsigned.apk dist/open-remote-android.apk
           rm dist/unsigned.apk
-          # Clients through 0.3.0 only know the preview name.
-          cp dist/open-remote-android.apk dist/open-remote-android-preview.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: open-remote-android-preview-${{ needs.source.outputs.short }}
