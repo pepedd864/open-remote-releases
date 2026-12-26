@@ -2,29 +2,23 @@
   <img src="assets/openremote.png" width="72" height="72" alt="OpenRemote">
 </p>
 
-<h1 align="center">开源远控 · OpenRemote</h1>
+<h1 align="center">OpenRemote</h1>
 
-<p align="center">用电脑、手机或平板，远程控制你的另一台电脑。服务器可以自己搭。</p>
+<p align="center">Control your computers from another computer, phone, or tablet. Host your own server if you need remote access outside your LAN.</p>
 
 <p align="center">
-  <a href="https://github.com/pepedd864/open-remote-releases/releases/latest"><strong>下载最新版</strong></a>
-  · <a href="https://cnb.cool/openremote-app/open-remote-release/-/releases/latest"><strong>国内下载（CNB）</strong></a>
-  · <a href="https://github.com/pepedd864/open-remote-releases/releases">更新记录</a>
-  · <a href="https://github.com/pepedd864/open-remote-releases/issues">反馈问题</a>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<p align="center">QQ 交流群：<strong>1097100424</strong></p>
+<p align="center">
+  <a href="https://github.com/pepedd864/open-remote-releases/releases/latest"><strong>Download Latest</strong></a>
+  · <a href="https://cnb.cool/openremote-app/open-remote-release/-/releases/latest"><strong>China Mirror (CNB)</strong></a>
+  · <a href="https://github.com/pepedd864/open-remote-releases/releases">Release Notes</a>
+  · <a href="https://github.com/pepedd864/open-remote">Source Code</a>
+  · <a href="https://github.com/pepedd864/open-remote-releases/issues">Issues</a>
+</p>
 
-> [!WARNING]
-> **安全提示：远程控制权限等于把电脑交给对方，请先读完再使用。**
->
-> - **只从官方渠道下载。** 安装包只在 [open-remote-releases](https://github.com/pepedd864/open-remote-releases/releases/latest) 和官方国内镜像 [CNB](https://cnb.cool/openremote-app/open-remote-release/-/releases) 发布。不要安装群文件、网盘或他人转发的安装包，它们可能被植入后门。
-> - **自建服务必须使用 HTTPS。** HTTP 会明文传输密码和登录凭证，同一网络里的人可能截获并控制你的设备。HTTP 只用于本机调试，不要为了省事改掉客户端的限制。
-> - **不要使用陌生人提供的服务器。** 服务器管理员能看到账号、设备和连接记录，恶意服务器还可能冒充你的设备。
-> - **不要让陌生人远程控制。** 自称客服、警察或银行人员，要求你安装软件、提供验证码或确认配对的，都可能是诈骗。
-> - **只配对自己信任的设备。** 配对后对方可以直接控制桌面、读写文件和使用终端。设备丢失或转让后，请立即取消配对并移出账号。
-> - **保管好服务器。** 使用强密码并开启两步验证，不要公开 `.env` 和密钥，及时更新服务端和客户端。
-> - **只控制你有权使用的设备。** 未经同意控制或监视他人设备可能违法。
+<p align="center">QQ group (mainly in Chinese): <strong>1097100424</strong></p>
 
 > [!WARNING]
 > **Security notice: remote access gives the other side control of your computer. Read this before you start.**
@@ -37,26 +31,37 @@
 > - **Protect your server.** Use strong passwords and two-factor authentication, keep `.env` and secrets private, and keep the server and clients up to date.
 > - **Control only devices you are authorized to use.** Accessing or monitoring someone else's device without consent may be illegal.
 
-## 能做什么
+> [!WARNING]
+> **安全提示：远程控制权限等于把电脑交给对方，请先读完再使用。**
+>
+> - **只从官方渠道下载。** 安装包只在 [open-remote-releases](https://github.com/pepedd864/open-remote-releases/releases/latest) 和官方国内镜像 [CNB](https://cnb.cool/openremote-app/open-remote-release/-/releases) 发布。不要安装群文件、网盘或他人转发的安装包，它们可能被植入后门。
+> - **自建服务必须使用 HTTPS。** HTTP 会明文传输密码和登录凭证，同一网络里的人可能截获并控制你的设备。HTTP 只用于本机调试，不要为了省事改掉客户端的限制。
+> - **不要使用陌生人提供的服务器。** 服务器管理员能看到账号、设备和连接记录，恶意服务器还可能冒充你的设备。
+> - **不要让陌生人远程控制。** 自称客服、警察或银行人员，要求你安装软件、提供验证码或确认配对的，都可能是诈骗。
+> - **只配对自己信任的设备。** 配对后对方可以直接控制桌面、读写文件和使用终端。设备丢失或转让后，请立即取消配对并移出账号。
+> - **保管好服务器。** 使用强密码并开启两步验证，不要公开 `.env` 和密钥，及时更新服务端和客户端。
+> - **只控制你有权使用的设备。** 未经同意控制或监视他人设备可能违法。
 
-- **远程桌面**：看画面、用键盘鼠标操作，支持多显示器和声音。
-- **手机、平板控制电脑**：触屏或鼠标指针两种操作方式，带虚拟按键。手机连接手柄后，可以控制 Windows 电脑。
-- **文件传输和远程终端**：不用打开远程桌面也能单独使用。
-- **协助别人**：对方给你协助码，你就能连过去帮忙。
-- **局域网配对**：同一局域网或同一组网内的两台设备可以直接配对，不需要账号。
-- **优先直连**：两台设备能直接连上时，画面不经过服务器。连不上时，如果服务器提供中继，会自动改走中继。
+## What It Does
 
-## 下载
+- **Remote desktop**: view and control remote screens with keyboard and mouse, including multi-monitor support, virtual displays, system audio, and 360° relative mouse mode.
+- **Control from phone or tablet**: direct touch (including native 10-finger multi-touch on Windows hosts), trackpad mode, virtual keys, and game controller support for Windows hosts.
+- **File transfer and remote terminal**: use independently without opening a desktop session.
+- **Remote assistance**: connect temporarily with an assistance code to help someone else.
+- **LAN & overlay network pairing**: pair directly on the same LAN or overlay network (such as Tailscale) without an account or server.
+- **Direct connection first**: video stays peer-to-peer whenever possible and falls back to your relay server automatically when needed.
 
-点链接直接下载最新版。国内访问 GitHub 较慢时，请用「国内下载」，文件来自官方 [CNB 镜像](https://cnb.cool/openremote-app/open-remote-release/-/releases)，内容和 GitHub 相同。
+## Download
 
-| 你的设备 | GitHub 下载 | 国内下载（CNB） | 可以被控制 |
+Click a link below to download the latest version. If GitHub is slow in mainland China, use the official [CNB mirror](https://cnb.cool/openremote-app/open-remote-release/-/releases) (files and checksums are identical to GitHub).
+
+| Your device | GitHub Download | China Mirror (CNB) | Can be controlled |
 | --- | --- | --- | :---: |
-| Windows（64 位） | [安装程序][win-setup]（推荐） · [免安装压缩包][win-zip] | [安装程序][cn-win-setup] · [免安装压缩包][cn-win-zip] | ✓ |
-| Mac（M 系列芯片，macOS 12 或以上） | [DMG][mac-dmg]（推荐） · [压缩包][mac-zip] | [DMG][cn-mac-dmg] · [压缩包][cn-mac-zip] | ✓ |
-| Linux（Ubuntu / Debian，64 位） | [deb 安装包][linux] | [deb 安装包][cn-linux] | ✓ |
-| Android 7.0 或以上 | [APK][android] | [APK][cn-android] | — |
-| iPhone / iPad（iOS 15 或以上） | [IPA][ios]，需自己签名 | [IPA][cn-ios] | — |
+| Windows (64-bit) | [Installer][win-setup] (Recommended) · [Portable ZIP][win-zip] | [Installer][cn-win-setup] · [Portable ZIP][cn-win-zip] | ✓ |
+| Mac (Apple Silicon, macOS 12+) | [DMG][mac-dmg] (Recommended) · [ZIP][mac-zip] | [DMG][cn-mac-dmg] · [ZIP][cn-mac-zip] | ✓ |
+| Linux (Ubuntu / Debian, 64-bit) | [deb package][linux] | [deb package][cn-linux] | ✓ |
+| Android 7.0+ | [APK][android] | [APK][cn-android] | — |
+| iPhone / iPad (iOS 15+) | [IPA][ios] (unsigned, self-sign) | [IPA][cn-ios] | — |
 
 [win-setup]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-windows-x64-setup.exe
 [win-zip]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-windows-x64.zip
@@ -73,27 +78,27 @@
 [cn-android]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-android.apk
 [cn-ios]: https://cnb.cool/openremote-app/open-remote-release/-/releases/latest/download/open-remote-ios.ipa
 
-## 安装
+## Installation
 
 ### Windows
 
-运行安装程序并允许管理员授权。默认安装到 Program Files，勾选「安装系统助手（推荐）」后，可以远程操作锁屏、登录界面和管理员权限弹窗。可取消勾选，升级会记住选择。静默安装可传 `/TASKS=""` 关闭助手。使用 `/CURRENTUSER` 仅为当前用户安装时，不提供此选项。
+Run the installer and approve the administrator prompt. It installs to Program Files by default; keeping **Install System Helper (Recommended)** checked lets remote sessions view and interact with the lock screen, sign-in screen, and UAC prompts. You can uncheck it and future upgrades will remember your choice. For silent installs, pass `/TASKS=""` to skip the helper. Installing per-user with `/CURRENTUSER` does not include the helper.
 
-0.3.2 及更早版本请先退出应用，运行新版安装程序迁移，保留账号和设置。旧版应用内更新若提示管理员权限，请直接使用安装程序。请从普通桌面双击启动安装程序。如果手动以管理员身份运行，旧版迁移和自动启动可能跳过。
+If upgrading from 0.3.2 or earlier, exit the app first and run the new installer to migrate your accounts and settings automatically. If an older in-app update asks for administrator privileges, use the installer directly. Launch the installer by double-clicking it from your normal desktop; manually running it as administrator may skip legacy migration and auto-launch.
 
-免安装版请先**完整解压**，再运行 `OpenRemote.exe`。可在设置里手动安装系统助手。助手文件会单独保存到 Program Files。应用内更新安装版或已启用助手的免安装版时，需要确认一次 Windows 授权并联网核对发布校验值。取消授权将保留原版本。
+For the portable ZIP, **extract all files** before running `OpenRemote.exe`. You can install the system helper manually from Settings (its files are placed in Program Files). Updating an installed build—or a portable build with the helper enabled—prompts once for elevation and verifies the release checksum online; canceling keeps your current version.
 
-系统助手与应用需配套使用。看到版本不匹配提示时，请使用同一版安装程序更新两者。免安装版请完整解压到原目录，再在设置里更新系统助手。仅观看会话不允许通过助手操作键鼠、解锁或发送 Ctrl+Alt+Del。
+Keep the app and system helper on the same version. If you see a version mismatch warning, update both with the same installer (or extract the portable ZIP into the same folder and update the helper in Settings). View-only sessions are not permitted to send keyboard/mouse input, unlock, or send Ctrl+Alt+Del through the helper.
 
-如果系统提示“Windows 已保护你的电脑”，点「更多信息」→「仍要运行」。
+If Windows SmartScreen shows "Windows protected your PC", click **More info** → **Run anyway**.
 
 ### Mac
 
-1. 打开 DMG，把 OpenRemote 拖到「应用程序」。
-2. 安装包没有经过苹果公证，第一次打开可能被拦下。到「系统设置 → 隐私与安全性」，点「仍要打开」。
-3. 要让别人控制这台 Mac，按应用里的提示打开「屏幕录制」和「辅助功能」权限。
+1. Open the DMG and drag OpenRemote into **Applications**.
+2. The app is not notarized by Apple, so macOS may block it on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway**.
+3. To let other devices control this Mac, follow the in-app guide to enable **Screen Recording** and **Accessibility**.
 
-也可以用 Homebrew 安装：
+You can also install with Homebrew:
 
 ```bash
 brew tap pepedd864/open-remote https://github.com/pepedd864/open-remote-releases.git
@@ -102,107 +107,107 @@ brew install --cask open-remote
 
 ### Linux
 
-在下载目录运行：
+Run in your download folder:
 
 ```bash
 sudo apt install ./open-remote-linux-x64.deb
 ```
 
-要让别人控制这台 Linux 电脑，登录时请选 X11（Xorg）桌面，暂不支持 Wayland。
+To let other devices control a Linux computer, sign in to an X11 (Xorg) session; Wayland hosting is not supported yet.
 
 ### Android
 
-在手机上打开 APK，按提示允许安装未知来源的应用。升级时直接覆盖安装。0.4.0 换了正式签名，Android 13 及以上升级后，不能直接换回旧版。
+Open the APK on your phone and allow installing apps from unknown sources when prompted. Install newer versions directly over the existing app. Starting with 0.4.0, OpenRemote uses its new release signing key—on Android 13+, downgrading back to older releases is not supported.
 
 ### iPhone / iPad
 
-IPA 没有签名，需要用 Sideloadly、AltStore 这类工具，以自己的 Apple 账号签名后安装。
+The IPA is unsigned. Sign and sideload it with your own Apple account using a tool such as Sideloadly or AltStore.
 
-## 开始使用
+## Getting Started
 
-**在同一个局域网里**，不需要账号：
+**On the same local network**, no account is needed:
 
-1. 两台设备都装好 OpenRemote，允许访问本地网络。
-2. 选择「局域网配对」，再选中要控制的电脑。
-3. 核对两端的六位数字，一致后分别确认。
+1. Install OpenRemote on both devices and allow local network access.
+2. Choose **LAN Pairing**, then select the computer you want to control.
+3. Verify that the six-digit code matches on both devices and confirm on each side.
 
-两台设备加入同一个组网时也可以这样配对。先在被控电脑上打开「本机配对码与地址」，切换到组网地址，再到另一台设备上选「输入被控端地址」填写，或用手机扫码。
+You can also pair across an overlay network (such as Tailscale). On the host computer, open **Local Pairing Code & Address**, switch to the overlay address, and enter it (or scan the QR code on mobile) from the controller.
 
-**不在同一个网络时**，需要登录：
+**Across different networks**, sign in to a server:
 
-1. 两台设备使用**同一个服务器地址**。
-2. 登录**同一个账号**。手机已经登录的话，可以直接扫电脑上的二维码登录。
-3. 在设备列表里点要控制的电脑，发起远控。
+1. Configure both devices with the **same server address**.
+2. Sign in to the **same account**. If your phone is already signed in, you can scan the desktop QR code to sign in.
+3. Click the computer in your device list to start a remote session.
 
-安装包已预填一个服务器地址。该服务器只提供登录和信令，不提供中继，两台设备能够直连时才能使用。需要中继时，请自己搭服务器。
+Official builds come pre-filled with a signaling-only server (no relay), which works when both devices can connect directly. If you need relay support, host your own server.
 
-只想临时帮别人一次，不用登录同一个账号：让对方把协助码发给你，在「协助」里输入。
+To help someone once without sharing an account, ask them for their assistance code and enter it under **Assist**.
 
-## 常见问题
+## FAQ
 
-**连接失败或突然断开怎么办？**
-先看界面上显示的原因和处理办法，并把两端更新到最新版。如果提示无法直连且服务器没有提供中继，请换个网络，或让两台设备连到同一个局域网或组网。
+**Connection failed or dropped unexpectedly?**
+Check the error reason and suggested fix shown in the app, and update both devices to the latest release. If it reports that a direct connection failed and the server has no relay, switch networks or put both devices on the same LAN or overlay network.
 
-**设备列表里看不到电脑？**
-检查两台设备的服务器地址和账号是否一样，以及那台电脑上的 OpenRemote 是否开着。
+**My computer is not showing up in the device list?**
+Verify that both devices use the same server address and account, and that OpenRemote is running on the host computer.
 
-**怎么反馈问题？**
-在应用设置里「导出诊断日志」，再从应用菜单或手机「我的」页打开「帮助与反馈」，说明系统版本和操作步骤。Issues 是公开的，上传日志前请先确认里面没有你不想公开的内容。
+**How do I report a bug?**
+Export diagnostic logs in Settings, then open **Help & Feedback** from the app menu or mobile **Me** tab and describe your OS version and reproduction steps. GitHub Issues are public—review your logs before uploading to make sure they contain nothing private.
 
-## 自己搭服务器
+## Self-Hosting
 
-服务器负责账号、设备列表和帮两台设备建立连接。需要一台 Linux 服务器、一个域名和一个能发邮件的 SMTP 账号。
+The server handles accounts, the device directory, and connection signaling. You need a Linux server, a domain name, and an SMTP account to send verification emails.
 
-> 没有配置邮件服务就不能注册账号，因为注册需要邮箱验证码。
+> Account registration requires SMTP because verification codes are sent by email.
 
-1. 下载服务端并解压：[x86_64][srv-amd64] · [ARM64][srv-arm64]
+1. Download and extract the server binary: [x86_64][srv-amd64] · [ARM64][srv-arm64]
 
-2. 生成两个不同的密钥，分别用作主机密钥和中继密钥：
+2. Generate two distinct secrets (one host key and one relay secret):
 
    ```bash
    ./open-remote generate-secret
    ```
 
-3. 设置环境变量，然后启动账号服务：
+3. Set environment variables and start the signaling server:
 
    ```bash
-   export OPENREMOTE_HOST_KEY='第一个密钥'
-   export OPENREMOTE_TURN_SECRET='第二个密钥'
+   export OPENREMOTE_HOST_KEY='first-secret'
+   export OPENREMOTE_TURN_SECRET='second-secret'
    export OPENREMOTE_SMTP_HOST='smtp.example.com'
    export OPENREMOTE_SMTP_PORT='587'
-   export OPENREMOTE_SMTP_USER='邮箱账号'
-   export OPENREMOTE_SMTP_PASS='邮箱密码或授权码'
-   export OPENREMOTE_SMTP_FROM='发件邮箱'
+   export OPENREMOTE_SMTP_USER='smtp-user'
+   export OPENREMOTE_SMTP_PASS='smtp-password'
+   export OPENREMOTE_SMTP_FROM='noreply@example.com'
 
    ./open-remote signal \
      -listen 127.0.0.1:8080 \
      -trusted-proxy-ip 127.0.0.1 \
      -account-dir ./accounts \
-     -stun-url stun:你的域名:3478 \
-     -turn-url 'turn:你的域名:3478?transport=udp' \
-     -turn-tcp-url 'turn:你的域名:3478?transport=tcp'
+     -stun-url stun:your-domain:3478 \
+     -turn-url 'turn:your-domain:3478?transport=udp' \
+     -turn-tcp-url 'turn:your-domain:3478?transport=tcp'
    ```
 
-4. 设备之间不能直连时要靠中继。用同一个中继密钥，另外启动它：
+4. Start the TURN relay with the same relay secret for devices that cannot connect directly:
 
    ```bash
-   export OPENREMOTE_TURN_SECRET='第二个密钥'
-   ./open-remote relay -listen 0.0.0.0:3478 -relay-bind 0.0.0.0 -public-ip 服务器公网IP -tcp
+   export OPENREMOTE_TURN_SECRET='second-secret'
+   ./open-remote relay -listen 0.0.0.0:3478 -relay-bind 0.0.0.0 -public-ip YOUR_PUBLIC_IP -tcp
    ```
 
-5. 用 Caddy 或 Nginx 给 `127.0.0.1:8080` 配上 HTTPS，并让它用访客的真实 IP 覆盖 `X-Real-IP` 请求头。公网地址必须用 HTTPS。
+5. Put Caddy or Nginx in front of `127.0.0.1:8080` with HTTPS, and overwrite the `X-Real-IP` header with the visitor's real IP. Public servers must use HTTPS.
 
-6. 防火墙放行 TCP 80、443、3478，以及 UDP 3478 和 49160–49259。
+6. Open TCP ports 80, 443, and 3478, plus UDP ports 3478 and 49160–49259 in your firewall.
 
-全部参数用 `./open-remote signal --help` 和 `./open-remote relay --help` 查看。
+Run `./open-remote signal --help` and `./open-remote relay --help` to see all flags.
 
 [srv-amd64]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-server-linux-amd64.tar.gz
 [srv-arm64]: https://github.com/pepedd864/open-remote-releases/releases/latest/download/open-remote-server-linux-arm64.tar.gz
 
-## 查找对应源码
+## Corresponding Source Code
 
-从 v0.3.1 起，在[源码仓库的标签页](https://github.com/pepedd864/open-remote/tags)选择与安装包相同的版本号，即可查看或下载应用源码。发布附件中的 `SOURCE_COMMIT.txt` 记录完整源码提交号。GitHub 在本仓库的 Release 底部自动生成的 `Source code` 压缩包只包含发布仓库的文件。
+Starting from v0.3.1, select the matching version tag on the [source repository tags page](https://github.com/pepedd864/open-remote/tags) to view or download the exact application source code. Each release includes `SOURCE_COMMIT.txt` with the full source commit SHA. Note that GitHub's auto-generated `Source code` archives at the bottom of each release here only contain packaging scripts from this release repository.
 
-## 校验下载文件
+## Verify Downloads
 
-每个版本都附带 [SHA256SUMS.txt](https://github.com/pepedd864/open-remote-releases/releases/latest/download/SHA256SUMS.txt)。在 Mac 或 Linux 的下载目录运行 `shasum -a 256 文件名`，和里面的值对比即可。
+Every release includes [SHA256SUMS.txt](https://github.com/pepedd864/open-remote-releases/releases/latest/download/SHA256SUMS.txt). On macOS or Linux, run `shasum -a 256 <filename>` in your download directory and compare the output.
