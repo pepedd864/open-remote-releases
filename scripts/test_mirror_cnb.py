@@ -25,11 +25,15 @@ class MirrorTest(unittest.TestCase):
         Path(args[args.index("--dir") + 1], args[args.index("--pattern") + 1]).write_bytes(b"package")
 
     def call(self, method, url, body=None):
-        self.calls.append((method, url))
+        self.calls.append((method, url, body))
         if method == "GET":
+            if "?page=" in url:
+                return getattr(self, "cnb_releases", [])
             if self.release is None:
                 raise urllib.error.HTTPError(url, 404, "missing", {}, None)
             return self.release
+        if method == "PATCH":
+            return {"id": url.rsplit("/", 1)[-1], **(body or {})}
         if url == cnb.API:
             return {"id": "7", "assets": []}
         if url.endswith("asset-upload-url"):
@@ -39,15 +43,40 @@ class MirrorTest(unittest.TestCase):
     def test_uploads_then_confirms(self):
         cnb.mirror(self.entry)
         self.assertEqual(self.puts, [("https://storage.example/x", b"package")])
-        self.assertEqual(self.calls[-1], ("POST", "https://api.cnb.cool/verify"))
+        self.assertEqual(self.calls[-1][:2], ("POST", "https://api.cnb.cool/verify"))
 
     def test_skips_what_is_there(self):
-        self.release = {"id": "7", "assets": [{"name": "a.zip", "size": 7, "hash_algo": "sha256", "hash_value": self.sha}]}
+        self.release = {"id": "7", "tag_name": "v1.0.0", "body": "notes",
+                        "assets": [{"name": "a.zip", "size": 7, "hash_algo": "sha256", "hash_value": self.sha}]}
         cnb.mirror(self.entry)
         self.assertEqual(self.puts, [])
+        self.assertFalse(any(m == "PATCH" for m, _, _ in self.calls))
         self.release["assets"][0]["hash_value"] = "0" * 64
         cnb.mirror(self.entry)
         self.assertEqual(len(self.puts), 1)
+
+    def test_patches_changed_release_body_on_cnb(self):
+        self.release = {"id": "7", "tag_name": "v1.0.0", "body": "old notes",
+                        "assets": [{"name": "a.zip", "size": 7, "hash_algo": "sha256", "hash_value": self.sha}]}
+        cnb.mirror(self.entry)
+        patches = [(u, b) for m, u, b in self.calls if m == "PATCH"]
+        self.assertEqual(patches, [(f"{cnb.API}/7", {"body": "notes"})])
+
+    def test_sync_release_notes_updates_older_cnb_tags(self):
+        self.cnb_releases = [
+            {"id": "10", "tag_name": "v1.0.0", "body": "current"},
+            {"id": "9", "tag_name": "v0.9.0", "body": "stale old"},
+            {"id": "8", "tag_name": "v0.8.0", "body": "already fresh"},
+        ]
+        gh_releases = [
+            {"tag_name": "v1.0.0", "draft": False, "body": "ignored because skipped"},
+            {"tag_name": "v0.9.0", "draft": False, "body": "<!-- cnb -->\nlinks\n<!-- /cnb -->\n\nbilingual notes"},
+            {"tag_name": "v0.8.0", "draft": False, "body": "already fresh"},
+        ]
+        with patch.object(cnb.publish, "list_releases", return_value=gh_releases):
+            cnb.sync_release_notes(skip_tags={"v1.0.0"})
+        patches = [(u, b) for m, u, b in self.calls if m == "PATCH"]
+        self.assertEqual(patches, [(f"{cnb.API}/9", {"body": "bilingual notes"})])
 
     def test_refuses_a_package_unlike_the_feed(self):
         self.entry["assets"][0]["sha256"] = "0" * 64
@@ -69,8 +98,9 @@ class MirrorTest(unittest.TestCase):
             with patch.object(cnb, "put", side_effect=SystemExit("interrupted")), self.assertRaisesRegex(SystemExit, "interrupted"):
                 cnb.sync()
             push.assert_not_called()
-            cnb.sync()
-            self.assertEqual(self.calls[-1], ("POST", "https://api.cnb.cool/verify"))
+            with patch.object(cnb.publish, "list_releases", return_value=[]):
+                cnb.sync()
+            self.assertIn(("POST", "https://api.cnb.cool/verify"), [(m, u) for m, u, _ in self.calls])
             push.assert_called_once_with()
 
 
